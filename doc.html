@@ -520,9 +520,7 @@ tr {line-height: 25px;}
               </div>
               <h4 class="text-secondary">Recharger des armes : <code>!cof2-recharger @{selected|token_id} <i>N</i></code></h4>
               <div class="decalage">
-                <p>Pour indiquer qu'une arme doit être rechargée, et l'action nécessaire pour recharger, il suffit d'ajouter l'option <code>--recharger <i>action</i></code>, où <i>action</i> peut être <code>M</code>, <code>A</code> ou <code>L</code>. Avec cette option le script va noter si l'arme est chargée ou non (elle est supposée chargée au début du combat), et proposer dans les actions de recharger cette arme, si aucun adversaire n'est au contact. Si vous avez besoin de recharger une arme en dehors du cadre prévu, vous pouvez utiliser la commande <code>!cof2-recharger @{selected|token_id} <i>N</i></code>, où <i>N</i> est le label de l'attaque (pas le nom !).</p>
-              <!--  La commande admet un argment optionel <code>--grenaille</code> pour charger (une arme à poudre) avec de la grenaille.
-              -->
+                <p>Pour indiquer qu'une arme doit être rechargée, et l'action nécessaire pour recharger, il suffit de remplir le champ d'action de recharge des armes de trait. Quand ce champ ets rempli, le script va noter si l'arme est chargée ou non (elle est supposée chargée au début du combat), et proposer dans les actions de recharger cette arme, si aucun adversaire n'est au contact. Si vous avez besoin de recharger une arme en dehors du cadre prévu, vous pouvez utiliser la commande <code>!cof2-recharger @{selected|token_id} <i>N</i></code>, où <i>N</i> est le label de l'attaque (pas le nom !). Il est possible de préciser une munition spéciale en argument optionnel (le script s'en charge si vous utiliser la recharge proposée avec les actions de combat).</p>
               </div>
               <h4 class="text-secondary" id="couvert">Couvert :<code>!cof2-effet bonusCouvert <i>b</i></code></h4>
               <div class="decalage">

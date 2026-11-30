@@ -1,4 +1,4 @@
-//Dernière modification : ven. 27 nov. 2026,  05:49
+//Dernière modification : lun. 30 nov. 2026,  02:05
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -2300,7 +2300,7 @@ var COFantasy2 = COFantasy2 || function() {
     let rollExpr = {
       dice: deEvolutif(perso),
       nbDe: 2,
-      bonus: modCarac(perso, 'cha')
+      bonus: valCarac(perso, 'cha')
     };
     let effet = findObjs({
       _type: 'custfx',
@@ -3000,7 +3000,7 @@ var COFantasy2 = COFantasy2 || function() {
     }
     let defense = 10;
     if (perso.defautCuirasse) {
-      defense += modCarac(perso, 'agi', opt);
+      defense += valCarac(perso, 'agi', opt);
     } else { //calcul normal de la défense de base
       if (persoEstPNJ(perso, opt)) {
         defense = ficheAttributeAsInt(perso, 'def', 10, opt);
@@ -3008,11 +3008,11 @@ var COFantasy2 = COFantasy2 || function() {
       } else {
         defense += defenseArmure(perso);
         defense += ficheAttributeAsInt(perso, 'def_buff', 0, opt);
-        let mc = modCarac(perso, 'agi', opt);
+        let mc = valCarac(perso, 'agi', opt);
         let p = predicateAsInt(perso, 'peauDePierre');
         if (p) {
           mc += p;
-          let c = modCarac(perso, 'con', opt);
+          let c = valCarac(perso, 'con', opt);
           if (c > p) mc = c;
         }
         defense += mc;
@@ -3147,7 +3147,7 @@ var COFantasy2 = COFantasy2 || function() {
         defense += predicateAsInt(perso, 'dentellesEtRapiere', 0);
     }
     if (predicateAsBool(perso, 'graceFeline')) {
-      defense += modCarac(perso, 'charisme');
+      defense += valCarac(perso, 'charisme');
     }
     if (options.metal && attributeAsBool(perso, 'magnetisme')) {
       let magnetisme = getIntValeurOfEffet(perso, 'magnetisme', 5);
@@ -3239,7 +3239,7 @@ var COFantasy2 = COFantasy2 || function() {
       }
     }
     if (attributeAsBool(perso, 'espaceExigu')) {
-      let bonusForce = modCarac(perso, 'force');
+      let bonusForce = valCarac(perso, 'force');
       if (bonusForce < 1) bonusForce = 1;
       explications.push("Espace exigu : -" + bonusForce + " en DEF");
       defense -= bonusForce;
@@ -3673,7 +3673,7 @@ var COFantasy2 = COFantasy2 || function() {
         messageAttaqueDM("Frénésie", explications, options, 2, '+1' + options.d6);
       }
       if (options.attaqueFlamboyante) {
-        let bonus = modCarac(attaquant, 'charisme');
+        let bonus = valCarac(attaquant, 'charisme');
         options.attaqueFlamboyanteBonus = bonus;
         attBonus += bonus;
         messageAttaqueDM("Attaque flamboyante", explications, options, bonus);
@@ -3695,7 +3695,7 @@ var COFantasy2 = COFantasy2 || function() {
       messageAttaqueDM("Haches & marteaux", explications, options, 1);
     }
     if (options.arcComposite) {
-      let force = modCarac(attaquant, 'force');
+      let force = valCarac(attaquant, 'force');
       if (force > options.arcComposite) force = options.arcComposite;
       if (force >= options.arcComposite || !options.auto) {
         let msg = "Arc composite => ";
@@ -3828,7 +3828,7 @@ var COFantasy2 = COFantasy2 || function() {
       explications.push("Entravé : -2 en Attaque");
     }
     if (attributeAsBool(personnage, 'espaceExigu')) {
-      let bonusForce = modCarac(personnage, 'force');
+      let bonusForce = valCarac(personnage, 'force');
       if (bonusForce < 1) bonusForce = 1;
       explications.push("Espace exigu : -" + bonusForce + " en Attaque");
       attBonus -= bonusForce;
@@ -4186,7 +4186,7 @@ var COFantasy2 = COFantasy2 || function() {
     if (options.bonusAttaque) attBonus += options.bonusAttaque;
     if (options.bonusAttaqueCarac) {
       for (const carac in options.bonusAttaqueCarac) {
-        attBonus += modCarac(attaquant, carac);
+        attBonus += valCarac(attaquant, carac);
       }
     }
     if (options.armeMagiquePlus) attBonus += options.armeMagiquePlus;
@@ -4283,7 +4283,7 @@ var COFantasy2 = COFantasy2 || function() {
       }
     }
     if (options.lamesJumelles) {
-      let force = modCarac(attaquant, 'force');
+      let force = valCarac(attaquant, 'force');
       if (force < 2) {
         attBonus += force - 2;
         explications.push("Lames jumelles => " + (force - 2) + " en Attaque");
@@ -4471,11 +4471,11 @@ var COFantasy2 = COFantasy2 || function() {
     switch (cond.type) {
       case 'moins':
         let caracAttr = cond.attribute;
-        let attackerAttr = modCarac(attaquant, caracAttr);
+        let attackerAttr = valCarac(attaquant, caracAttr);
         let resMoins = true;
         cibles.forEach(function(target) {
           if (resMoins) {
-            let targetAttr = modCarac(target, caracAttr);
+            let targetAttr = valCarac(target, caracAttr);
             if (cond.moitie) resMoins = targetAttr <= attackerAttr / 2;
             else resMoins = targetAttr < attackerAttr;
           }
@@ -4982,7 +4982,7 @@ var COFantasy2 = COFantasy2 || function() {
           return;
         }
         let testId = 'sanctuaire_' + cible.token.id;
-        let difficulte = 10 + modCarac(cible, 'CHA');
+        let difficulte = 10 + valCarac(cible, 'CHA');
         let tr = testCaracteristique(attaquant, 'INT', difficulte, testId, evt, options);
         if (tr.reussite) {
           cible.messages.push(nomPerso(attaquant) + " réussit à passer outre le sanctuaire de " + nomPerso(cible) + " (jet d'INT " + tr.texte + "&ge;" + difficulte + ")" + tr.modifiers);
@@ -6125,7 +6125,7 @@ var COFantasy2 = COFantasy2 || function() {
       }
     }
     // Armes chargées
-    if (attackLabel && options.recharger) {
+    if (attackLabel && weaponStats.recharger) {
       let nomCharges = 'attributDeCombat_charge_' + attackLabel;
       let maxCharges = maxChargesArme(attaquant, weaponName);
       let currentCharge = attributeAsInt(attaquant, nomCharges, maxCharges);
@@ -6726,21 +6726,21 @@ var COFantasy2 = COFantasy2 || function() {
         case 'distance':
           attBonus = ficheAttributeAsInt(lanceur, 'atktir_base', 1, options);
           attBonus += ficheAttributeAsInt(lanceur, 'atktir_buff', 0, options);
-          attBonus += modCarac(lanceur, 'agi', options);
+          attBonus += valCarac(lanceur, 'agi', options);
           break;
         case 'magique':
           attBonus = ficheAttributeAsInt(lanceur, 'atkmag_base', 1, options);
           attBonus += ficheAttributeAsInt(lanceur, 'atkmag_buff', 0, options);
-          attBonus += modCarac(lanceur, 'vol', options);
+          attBonus += valCarac(lanceur, 'vol', options);
           attBonus += predicateAsInt(lanceur, 'bonusAttaqueMagique', 0);
           break;
         case 'contact':
           attBonus = ficheAttributeAsInt(lanceur, 'atkcac_base', 1, options);
           attBonus += ficheAttributeAsInt(lanceur, 'atkcac_buff', 0, options);
           if (opt && opt.forceOuAgilite) {
-            attBonus += Math.max(modCarac(lanceur, 'for', options), modCarac(lanceur, 'agi', options));
+            attBonus += Math.max(valCarac(lanceur, 'for', options), valCarac(lanceur, 'agi', options));
           }
-          attBonus += modCarac(lanceur, 'for', options);
+          attBonus += valCarac(lanceur, 'for', options);
           break;
         default:
           attBonus = niveauPerso(lanceur);
@@ -7043,19 +7043,19 @@ var COFantasy2 = COFantasy2 || function() {
   function computeCarValue(perso, x, options) {
     switch (x) {
       case '@{for}':
-        return modCarac(perso, 'for', options);
+        return valCarac(perso, 'for', options);
       case '@{agi}':
-        return modCarac(perso, 'agi', options);
+        return valCarac(perso, 'agi', options);
       case '@{con}':
-        return modCarac(perso, 'con', options);
+        return valCarac(perso, 'con', options);
       case '@{int}':
-        return modCarac(perso, 'int', options);
+        return valCarac(perso, 'int', options);
       case '@{vol}':
-        return modCarac(perso, 'vol', options);
+        return valCarac(perso, 'vol', options);
       case '@{per}':
-        return modCarac(perso, 'per', options);
+        return valCarac(perso, 'per', options);
       case '@{cha}':
-        return modCarac(perso, 'cha', options);
+        return valCarac(perso, 'cha', options);
       default:
         return;
     }
@@ -7068,12 +7068,12 @@ var COFantasy2 = COFantasy2 || function() {
     if (weaponStats.attCarBonus) {
       let attCarBonus = 0;
       if (weaponStats.sabre && predicateAsBool(attaquant, 'techniqueDuSabre') && weaponStats.attCarBonus == '@{for}' && !(options.lamesJumelles && weaponStats.armeGauche)) {
-        let modForce = modCarac(attaquant, 'force');
+        let modForce = valCarac(attaquant, 'force');
         let bonus = predicateAsInt(attaquant, 'techniqueDuSabre', 0, 1);
         if (bonus > 2 * modForce) attCarBonus = bonus;
         else attCarBonus = modForce + Math.floor(bonus / 2);
       } else if (weaponStats.armeNaturelle && predicateAsBool(attaquant, 'DMMainNuesAvecVOL') && weaponStats.attCarBonus == '@{for}') {
-        attCarBonus = Math.max(modCarac(attaquant, 'FOR', options), modCarac(attaquant, 'VOL', options));
+        attCarBonus = Math.max(valCarac(attaquant, 'FOR', options), valCarac(attaquant, 'VOL', options));
       } else {
         attCarBonus = computeCarValue(attaquant, weaponStats.attCarBonus);
         if (attCarBonus === undefined) {
@@ -7121,9 +7121,9 @@ var COFantasy2 = COFantasy2 || function() {
       messages.push(targetName + " a déjà résisté à cet effet, " + onGenre(target, 'il', 'elle') + " n'y est plus sensible");
       return;
     }
-    let carac = 'vol'; //carac pour résister
+    let carac = 'VOL'; //carac pour résister
     if (options.resisteAvecForce)
-      carac = meilleureCarac('vol', 'FOR', target, difficulte);
+      carac = meilleureCarac('VOL', 'FOR', target, difficulte);
     //chercher si un partenaire a sansPeur pour appliquer le bonus
     let allieSansPeur = 0;
     let msgAllieSansPeur;
@@ -7148,7 +7148,7 @@ var COFantasy2 = COFantasy2 || function() {
             return tok.get('represents') == cid;
           });
           if (alliePresent) {
-            let bonusAllie = modCarac(cid, 'charisme');
+            let bonusAllie = valCarac(cid, 'charisme');
             if (bonusAllie > allieSansPeur) {
               allieSansPeur = bonusAllie;
               let allie = {
@@ -7425,7 +7425,7 @@ var COFantasy2 = COFantasy2 || function() {
       attDMBonusCommun += options.armeMagiquePlus;
     }
     if (weaponStats.attCarBonus != '@{per}' && weaponStats.arc && predicateAsBool(attaquant, 'ajoutePERauxDMdArc')) {
-      let bonus = modCarac(attaquant, 'per');
+      let bonus = valCarac(attaquant, 'per');
       if (bonus > 0) {
         attDMBonusCommun += bonus;
       }
@@ -7540,7 +7540,7 @@ var COFantasy2 = COFantasy2 || function() {
           message: messageEffet.etourdiTemp,
           save: {
             carac: 'CON',
-            seuil: 10 + modCarac(attaquant, 'FOR')
+            seuil: 10 + valCarac(attaquant, 'FOR')
           },
         });
         explications.push(nomPerso(attaquant) + " tape dur !");
@@ -7597,7 +7597,7 @@ var COFantasy2 = COFantasy2 || function() {
               saveActifParTour: {
                 carac: 'FOR',
                 typeAction: 'M',
-                seuil: 10 + modCarac(attaquant, 'FOR'),
+                seuil: 10 + valCarac(attaquant, 'FOR'),
                 limiteParTour: 1,
               },
             };
@@ -7658,7 +7658,7 @@ var COFantasy2 = COFantasy2 || function() {
         let attDMBonus = attDMBonusCommun;
         //Les modificateurs de dégâts qui dépendent de la cible
         if (target.tempDmg) {
-          let forceTarg = modCarac(target, 'force');
+          let forceTarg = valCarac(target, 'force');
           if (forceTarg < 0) {
             attDMBonus += (-forceTarg);
           } else if (forceTarg > 0) {
@@ -7827,7 +7827,7 @@ var COFantasy2 = COFantasy2 || function() {
             else if (options.magiquePlus) nbDe = options.magiquePlus;
             mainDmgRollDice.nbDe = nbDe;
             mainDmgRollDice.de = 6;
-            let vol = modCarac(attaquant, 'VOL');
+            let vol = valCarac(attaquant, 'VOL');
             if (vol > 0) mainDmgRollDice.bonus = vol;
             else mainDmgRollDice.bonus = 0;
           } else {
@@ -7848,7 +7848,7 @@ var COFantasy2 = COFantasy2 || function() {
           }
         }
         additionalDmg.forEach(function(dmSpec) {
-          if (dmSpec.carac) dmSpec.bonus = modCarac(attaquant, dmSpec.value);
+          if (dmSpec.carac) dmSpec.bonus = valCarac(attaquant, dmSpec.value);
         });
         additionalDmg = additionalDmg.filter(function(dmSpec) {
           dmSpec.type = dmSpec.type || 'normal';
@@ -8038,7 +8038,7 @@ var COFantasy2 = COFantasy2 || function() {
           //Le piétinnement
           if (target.pietine && estAussiGrandQue(attaquant, target)) {
             let rollId = 'pietinement' + target.token.id;
-            let seuil = 10 + modCarac(attaquant, 'FOR');
+            let seuil = 10 + valCarac(attaquant, 'FOR');
             let pietine = 'piétiné' + eForFemale(target);
             let tr = testCaracteristique(target, 'FOR', seuil, rollId, evt);
             target.messages.push("Jet de FOR pour éviter d'être " + pietine + " : " + tr.texte);
@@ -8845,7 +8845,7 @@ var COFantasy2 = COFantasy2 || function() {
       options.flecheMagique = true;
     }
     if (weaponStats.baton && predicateAsBool(attaquant, 'batonDeMage') && !persoEstPNJ(attaquant)) {
-      let dmMoyensInt = (deEvolutif(attaquant) + 1) / 2 + modCarac(attaquant, 'INT');
+      let dmMoyensInt = (deEvolutif(attaquant) + 1) / 2 + valCarac(attaquant, 'INT');
       let dmMoyensNormaux = weaponStats.attNbDices * (weaponStats.attDice + 1) / 2 + computeCarValue(attaquant, weaponStats.attCarBonus);
       if (dmMoyensInt > dmMoyensNormaux) {
         weaponStats.attNbDices = 1;
@@ -9569,7 +9569,7 @@ var COFantasy2 = COFantasy2 || function() {
         save: {
           carac: 'FOR',
           carac2: 'DEX',
-          seuil: 10 + modCarac(attaquant, 'FOR'),
+          seuil: 10 + valCarac(attaquant, 'FOR'),
           immuniseSiPlusGrandQue: taillePerso(attaquant, 4),
           msgPour: " pour ne pas tomber",
         }
@@ -10688,7 +10688,7 @@ var COFantasy2 = COFantasy2 || function() {
     return attrs;
   }
 
-  function modOfCarac(carac) {
+  function attributDeCarac(carac) {
     switch (carac) {
       case 'force':
       case 'FORCE':
@@ -10711,7 +10711,7 @@ var COFantasy2 = COFantasy2 || function() {
       case 'INTELLIGENCE':
       case 'int':
       case 'INT':
-        return 'INT';
+        return 'int';
       case 'volonte':
       case 'volonté':
       case 'VOLONTE':
@@ -10730,19 +10730,38 @@ var COFantasy2 = COFantasy2 || function() {
       case 'PER':
         return 'PER';
       default:
-        return '';
+        return;
     }
   }
 
   //si carac n'est pas une carac, retourne 0
   //perso peut ne pas avoir de token ou être juste un charId
-  //Si options est défini on utilise les caracs du perso et pas le transformé
-  function modCarac(perso, carac, options) {
+  //options peut contenir
+  // - original, à vrai si on utilise les valeurs du perso de base, et pas avec la transformation
+  function valCarac(perso, carac, options) {
     if (perso.charId === undefined) perso = {
       charId: perso
     };
-    let modCarac = modOfCarac(carac);
+    let modCarac = attributDeCarac(carac);
+    if (!modCarac) {
+      error("Argument de valCarac "+carac+" invalide", perso);
+      return 0;
+    }
     let mod = ficheAttributeAsInt(perso, modCarac, 0);
+    mod += predicateAsInt(perso, 'bonus_' + modCarac, 0);
+    return mod;
+  }
+
+  function valTestCarac(perso, carac, options) {
+    if (perso.charId === undefined) perso = {
+      charId: perso
+    };
+    let modCarac = attributDeCarac(carac);
+    if (!modCarac) {
+      error("Argument de valTestCarac "+carac+" invalide", perso);
+      return 0;
+    }
+    let mod = ficheAttributeAsInt(perso, modCarac+'_test', 0);
     mod += predicateAsInt(perso, 'bonus_' + modCarac, 0);
     return mod;
   }
@@ -14750,7 +14769,8 @@ var COFantasy2 = COFantasy2 || function() {
     val = val.replace(paramRegExp, function(matched, field) {
       let r = params[field];
       if (!r) {
-        log("Pas de paramètre " + field + " pour la capacité " + capacite + " de " + nomPerso(perso));
+        if (perso || params.parametreTotal)
+          log("Pas de paramètre " + field + " pour la capacité " + capacite + " de " + nomPerso(perso));
         if (params.parametreTotal !== '') log(" le champ paramètre est : " + params.parametreTotal);
         return '';
       }
@@ -15888,13 +15908,12 @@ var COFantasy2 = COFantasy2 || function() {
       if (elem.startsWith('|')) {
         // attribut demandé
         let attribute_name = elem.substring(0, elem.indexOf("}")).substring(1);
-        let carac = modOfCarac(attribute_name);
         let replacement;
-        if (carac) {
+        if (isCarac(attribute_name)) {
           if (isPotion === undefined) isPotion = act.indexOf('--potion') > 0;
-          replacement = modCarac(perso, carac, opt);
+          replacement = valCarac(perso, attribute_name, opt);
           if (isPotion) {
-            let bonusCON = modCarac(perso, 'CON', opt);
+            let bonusCON = valCarac(perso, 'CON', opt);
             if (bonusCON > replacement) replacement = bonusCON;
             if (replacement <= 0) replacement = 1;
           }
@@ -16768,7 +16787,7 @@ var COFantasy2 = COFantasy2 || function() {
     bt = boutonManoeuvre(picto, style, base_command, choix, effet, 'gener', "Gêner", tooltip);
     line += bt + "<br/>";
     //Repousser
-    let distance_recul = modCarac(perso, 'for') + 3;
+    let distance_recul = valCarac(perso, 'for') + 3;
     if (distance_recul > 0) {
       choix = "manoeuvre --toucher " + attaquePerso(perso, 'atkcac');
       effet = " --repousseCible " + distance_recul + " --bonusCategorieDeTaille --deplaceDe " + vitesse;
@@ -17230,13 +17249,13 @@ var COFantasy2 = COFantasy2 || function() {
     let index = command.indexOf('INT_TARGETS_NAMES');
     let off = 1;
     if (index > 0) {
-      nb = modCarac(perso, 'INT');
+      nb = valCarac(perso, 'INT');
       fin = index + 17;
       names = true;
     } else {
       index = command.indexOf('INT_TARGETS');
       if (index > 0) {
-        nb = modCarac(perso, 'INT');
+        nb = valCarac(perso, 'INT');
         fin = index + 11;
       } else {
         let m = command.match(/ATTAQUE_AVEC_([0-9]+)_CIBLES/);
@@ -17873,7 +17892,7 @@ var COFantasy2 = COFantasy2 || function() {
           }
           //Action de tir visé, si l'arme en main est à distance et PER > 0
           if (armeUtilisable && armePrincipale.portee && typeActionPossible(perso, 'L') &&
-            modCarac(perso, 'PER') > 0 &&
+            valCarac(perso, 'PER') > 0 &&
             //On ne propose pas si la PER est déjà ajoutée aux DM
             !(armePrincipale.attCarBonus == '@{per}' ||
               (armePrincipale.arc && predicateAsBool(perso, 'ajoutePERauxDMdArc')))) {
@@ -17881,7 +17900,7 @@ var COFantasy2 = COFantasy2 || function() {
               attackStats: armePrincipale,
               text: "Tir visé",
               typeAction: 'L',
-              ligneOptions: "--plus " + modCarac(perso, 'PER'),
+              ligneOptions: "--plus " + valCarac(perso, 'PER'),
             };
             ligne += boutonAttaque(perso, labelArmePrincipale, bopt) + " avec " + armePrincipale.name + " (L)<br />";
           }
@@ -17929,16 +17948,13 @@ var COFantasy2 = COFantasy2 || function() {
               }
               let charge = toInt(attr.get('current'), 0);
               if (charge >= maxChargesArme(perso, arme['arme-nom'])) return;
-              if (!arme['arme-options']) {
-                log("Pas d'option pour l'arme de label " + label + " auquel on référence dans l'attribut " + name);
+              let recharger = arme['jet-recharge'];
+              if (!recharger) {
+                log("Pas d'action de recharge pour l'arme de label " + label + " auquel on référence dans l'attribut " + name);
                 attr.remove();
                 return;
               }
-              const opt = {
-                noError: true
-              };
-              let optionsArme = parseOptions(arme['arme-options'], pageId, opt);
-              if (!typeActionPossible(perso, optionsArme.recharger)) return;
+              if (!typeActionPossible(perso, recharger)) return;
               let weaponStats = weaponStatsOfAttack(perso, label, arme);
               let field = 'autre';
               if (weaponStats.arbalete) field = 'arbalete';
@@ -17946,7 +17962,7 @@ var COFantasy2 = COFantasy2 || function() {
               recharges[field].push({
                 nom: arme['arme-nom'],
                 label,
-                typeAction: optionsArme.recharger,
+                typeAction: recharger,
                 weaponStats,
               });
             }
@@ -25896,7 +25912,7 @@ var COFantasy2 = COFantasy2 || function() {
         let de = {
           nbDe: 1,
           dice: deEvolutif(target),
-          bonus: modCarac(target, 'cha')
+          bonus: valCarac(target, 'cha')
         };
         let r = rollDePlus(de);
         bonus = r.total;
@@ -26198,7 +26214,7 @@ var COFantasy2 = COFantasy2 || function() {
   function bonusArgumentDeTaille(perso, expliquer) {
     let bonus = 0;
     if (predicateAsBool(perso, 'argumentDeTaille')) {
-      let modFor = modCarac(perso, 'force');
+      let modFor = valCarac(perso, 'force');
       if (modFor > 0) {
         bonus += modFor;
         expliquer("Argument de taille : +" + modFor);
@@ -26224,7 +26240,7 @@ var COFantasy2 = COFantasy2 || function() {
       };
       if (!predicateAsBool(allie, 'argumentDeTaille')) return;
       if (distanceCombat(perso.token, tok, pageId) > 0) return;
-      let modFor = modCarac(allie, 'force');
+      let modFor = valCarac(allie, 'force');
       if (modFor <= 0) return;
       bonus += modFor;
       expliquer("Argument de taille de " + tok.get('name') + " : +" + modFor);
@@ -26329,7 +26345,7 @@ var COFantasy2 = COFantasy2 || function() {
       case 'acrobaties':
         {
           if (predicateAsBool(perso, 'graceFelineVoleur')) {
-            let bonusGraceFeline = modCarac(perso, 'charisme');
+            let bonusGraceFeline = valCarac(perso, 'charisme');
             if (bonusGraceFeline > 0) {
               expliquer("Grâce féline : +" + bonusGraceFeline + " en acrobaties");
               bonus += bonusGraceFeline;
@@ -26352,7 +26368,7 @@ var COFantasy2 = COFantasy2 || function() {
       case 'course':
         {
           if (predicateAsBool(perso, 'graceFelineVoleur')) {
-            let bonusGraceFeline = modCarac(perso, 'charisme');
+            let bonusGraceFeline = valCarac(perso, 'charisme');
             if (bonusGraceFeline > 0) {
               expliquer("Grâce féline : +" + bonusGraceFeline + " en course");
               bonus += bonusGraceFeline;
@@ -26415,7 +26431,7 @@ var COFantasy2 = COFantasy2 || function() {
       case 'escalade':
         {
           if (predicateAsBool(perso, 'graceFelineVoleur')) {
-            let bonusGraceFeline = modCarac(perso, 'charisme');
+            let bonusGraceFeline = valCarac(perso, 'charisme');
             if (bonusGraceFeline > 0) {
               expliquer("Grâce féline : +" + bonusGraceFeline + " en escalade");
               bonus += bonusGraceFeline;
@@ -26463,7 +26479,7 @@ var COFantasy2 = COFantasy2 || function() {
       case 'sauter':
         {
           if (predicateAsBool(perso, 'graceFelineVoleur')) {
-            let bonusGraceFeline = modCarac(perso, 'charisme');
+            let bonusGraceFeline = valCarac(perso, 'charisme');
             if (bonusGraceFeline > 0) {
               expliquer("Grâce féline : +" + bonusGraceFeline + " en saut");
               bonus += bonusGraceFeline;
@@ -26588,7 +26604,7 @@ var COFantasy2 = COFantasy2 || function() {
       if (explications) explications.push(msg);
     };
     // D'abord la partie qui dépend de la caractéristique
-    let bonus = modCarac(perso, carac);
+    let bonus = valTestCarac(perso, carac);
     let txt = "Bonus " + deCarac(carac) + " : ";
     if (bonus > 0) txt += '+';
     expliquer(txt + bonus);
@@ -26622,7 +26638,7 @@ var COFantasy2 = COFantasy2 || function() {
             bonus += bonusAspectDuDemon;
           }
           if (predicateAsBool(perso, 'grosseTete')) {
-            let bonusInt = modCarac(perso, 'intelligence');
+            let bonusInt = valCarac(perso, 'intelligence');
             if (bonusInt > bonusCarac) {
               let msgGrosseTete = "Grosse tête : ";
               if (bonusInt > 0) msgGrosseTete += '+';
@@ -27635,12 +27651,19 @@ var COFantasy2 = COFantasy2 || function() {
 
   const nomDeCarac = {
     FOR: 'force',
+    for: 'force',
     AGI: 'agilité',
+    agi: 'agilité',
     CON: 'constitution',
+    con: 'constitution',
     PER: 'perception',
+    per: 'perception',
     INT: 'intelligence',
+    int: 'intelligence',
     VOL: 'volonté',
-    CHA: 'charisme'
+    vol: 'volonté',
+    CHA: 'charisme',
+    cha: 'charisme',
   };
 
   function choixBonusCapacite(perso) {
@@ -28579,8 +28602,8 @@ var COFantasy2 = COFantasy2 || function() {
           if (!estPJ(persoB)) return -1;
         } else if (estPJ(persoB)) return 1;
         //Au final, on départage avec l'agi.
-        let agiA = modCarac(persoA, 'agi');
-        let agiB = modCarac(persoB, 'agi');
+        let agiA = valCarac(persoA, 'agi');
+        let agiB = valCarac(persoB, 'agi');
         if (agiA < agiB) return 1;
         if (agiA > agiB) return -1;
         return 0;
@@ -28691,7 +28714,7 @@ var COFantasy2 = COFantasy2 || function() {
           if (!dejaEnCombat) { //Alors on vient d'ajouter le perso au combat
             //Les effets quand on entre en combat
             if (predicateAsBool(perso, 'embuscade')) {
-              let diffSurprise = 15 + modCarac(perso, 'agi');
+              let diffSurprise = 15 + valCarac(perso, 'agi');
               let commande = "!cof2-surprise " + diffSurprise + " --select @{target|token_id}";
               sendPerso(perso, "peut faire une " + boutonSimple(commande, 'embuscade'), true);
             }
@@ -30302,7 +30325,7 @@ var COFantasy2 = COFantasy2 || function() {
         }
         if (atkcac === undefined) {
           if (atk === undefined)
-            atkcac = Math.floor(niveauPerso(attaquant)) + modCarac(attaquant, 'force');
+            atkcac = Math.floor(niveauPerso(attaquant)) + valCarac(attaquant, 'force');
           else atkcac = atk;
         }
         return atkcac;
@@ -30324,7 +30347,7 @@ var COFantasy2 = COFantasy2 || function() {
         }
         if (atktir === undefined) {
           if (atk === undefined)
-            atktir = Math.floor(niveauPerso(attaquant)) + modCarac(attaquant, 'agi');
+            atktir = Math.floor(niveauPerso(attaquant)) + valCarac(attaquant, 'agi');
           else atktir = atk;
         }
         return atktir;
@@ -30339,7 +30362,7 @@ var COFantasy2 = COFantasy2 || function() {
         }
         if (atkmag === undefined) {
           //Alors c'est forcément NC + VOL
-          atkmag = Math.floor(niveauPerso(attaquant)) + modCarac(attaquant, 'vol');
+          atkmag = Math.floor(niveauPerso(attaquant)) + valCarac(attaquant, 'vol');
         }
         atkmag += predicateAsInt(attaquant, 'bonusAttaqueMagique', 0);
         return atkmag;
@@ -30361,12 +30384,12 @@ var COFantasy2 = COFantasy2 || function() {
         {
           attDiv = ficheAttributeAsInt(attaquant, 'atkcac_buff', 0, options);
           let carac = options.avecCarac || 'FOR';
-          attCar = modCarac(attaquant, carac, options);
+          attCar = valCarac(attaquant, carac, options);
           let bonusAttCarac = options.bonusAttaqueCarac;
           if ((weaponStats.armeLegere && carac == 'FOR' && predicateAsBool(attaquant, 'armesLegeresAvecAGI')) ||
             weaponStats.armeNaturelle && carac == 'FOR' && predicateAsBool(attaquant, 'mainsNuesAvecAGI')
           ) {
-            let bonusAgi = modCarac(attaquant, 'AGI', options);
+            let bonusAgi = valCarac(attaquant, 'AGI', options);
             let swap;
             if (bonusAttCarac) {
               if (bonusAttCarac.FOR) {
@@ -30393,7 +30416,7 @@ var COFantasy2 = COFantasy2 || function() {
         {
           attDiv = ficheAttributeAsInt(attaquant, 'atktir_buff', 0, options);
           let carac = options.avecCarac || 'agi';
-          attCar = modCarac(attaquant, carac, options);
+          attCar = valCarac(attaquant, carac, options);
           attBase = ficheAttributeAsInt(attaquant, 'atktir_base', 1, options);
           break;
         }
@@ -30402,7 +30425,7 @@ var COFantasy2 = COFantasy2 || function() {
           attDiv = ficheAttributeAsInt(attaquant, 'atkmag_buff', 0, options);
           attDiv += predicateAsInt(attaquant, 'bonusAttaqueMagique', 0);
           let carac = options.avecCarac || 'vol';
-          attCar = modCarac(attaquant, carac, options);
+          attCar = valCarac(attaquant, carac, options);
           attBase = ficheAttributeAsInt(attaquant, 'atkmag_base', 1, options);
           break;
         }
@@ -30471,6 +30494,8 @@ var COFantasy2 = COFantasy2 || function() {
       weaponStats.attDMBonusCommun = fieldAsInt(att, 'arme-dmdiv', 0) + fieldAsInt(att, 'arme-buffdm', 0);
     }
     if (fieldAsInt(att, 'arme-2m', 0) == 1) weaponStats.deuxMains = true;
+    let recharger = fieldAsString(att, 'jet-recharge', '');
+    if (recharger !== '') weaponStats.recharger = recharger;
     //On remplace les \n par des blancs pour l'affichage, sinon ça bug
     weaponStats.options = weaponStats.options.replace(/\n/g, ' ').trim();
     switch (weaponStats.typeAttaque) {
@@ -30483,7 +30508,7 @@ var COFantasy2 = COFantasy2 || function() {
       case 'sort':
         weaponStats.sortilege = true;
         break;
-      case 'trait': //TODO
+      case 'trait':
         weaponStats.arme = true;
         break;
       case 'jet':
@@ -30518,7 +30543,6 @@ var COFantasy2 = COFantasy2 || function() {
     //On transfert les prédicats connus dans weaponStats
     if (pred.legere || (weaponStats.portee === 0 && weaponStats.attNbDices <= 1 && weaponStats.attDice <= 6))
       weaponStats.armeLegere = true;
-    weaponStats.recharger = weaponStats.options.search(/--recharger\b/) > -1;
     weaponStats.eclaire = toInt(pred.eclaire);
     weaponStats.eclaireFaible = toInt(pred.eclaireFaible);
     if (weaponStats.batarde && weaponStats.deuxMains) {
@@ -30835,7 +30859,7 @@ var COFantasy2 = COFantasy2 || function() {
   function maxChargesArme(perso, weaponName) {
     let maxCharges = 1;
     if (weaponName == predicateAsBool(perso, 'armeARepetition1') || weaponName == predicateAsBool(perso, 'armeARepetition2')) {
-      maxCharges = predicateAsInt(perso, 'bonusArmesARepetition', 2) + modCarac(perso, 'INT');
+      maxCharges = predicateAsInt(perso, 'bonusArmesARepetition', 2) + valCarac(perso, 'INT');
     }
     return maxCharges;
   }
@@ -33134,7 +33158,7 @@ var COFantasy2 = COFantasy2 || function() {
           let bonus = '';
           let de = "4E";
           if (soigneur) {
-            bonus = modCarac(soigneur, 'CHA');
+            bonus = valCarac(soigneur, 'CHA');
             if (bonus > 0) bonus = ' +' + bonus;
             else if (bonus < 0) bonus = ' ' + bonus;
             else bonus = '';
@@ -33156,7 +33180,7 @@ var COFantasy2 = COFantasy2 || function() {
           let de = '4E';
           let bonus = '';
           if (soigneur) {
-            bonus = modCarac(soigneur, 'CHA');
+            bonus = valCarac(soigneur, 'CHA');
             if (bonus > 0) bonus = ' +' + bonus;
             else if (bonus < 0) bonus = ' ' + bonus;
             else bonus = '';
@@ -34612,7 +34636,7 @@ var COFantasy2 = COFantasy2 || function() {
     if (limiteRessources(sorcier, options, 'tenebres', 'lancer un sort de ténèbres', evt)) return;
     let dureeEnMinutes;
     if (options.dureeEnMinutes !== undefined) dureeEnMinutes = options.dureeEnMinutes;
-    else dureeEnMinutes = modCarac(sorcier, 'INT');
+    else dureeEnMinutes = valCarac(sorcier, 'INT');
     let tokSpec = {
       showname: true,
       subtype: 'token',
@@ -34788,7 +34812,7 @@ var COFantasy2 = COFantasy2 || function() {
       if (armeEnMainGauche) armeEnMainGaucheLabel = armeEnMainGauche.label;
       _.forEach(attaques, function(att, armeLabel) {
         let nomArme = att['arme-nom'];
-        if (att['arme-options'] && att['arme-options'].search(/--recharger\b/) > -1) {
+        if (att['jet-recharge']) {
           let maxCharges = maxChargesArme(perso, nomArme);
           let charge = attributeAsInt(perso, 'attributDeCombat_charge_' + armeLabel, maxCharges);
           if (charge === 0) {
@@ -34964,7 +34988,7 @@ var COFantasy2 = COFantasy2 || function() {
           defenseAffichee += ficheAttributeAsInt(perso, 'armure', 0) * ficheAttributeAsInt(perso, 'armure_eqp', 0);
           defenseAffichee += ficheAttributeAsInt(perso, 'bouclier', 0) * ficheAttributeAsInt(perso, 'bouclier_eqp', 0);
           defenseAffichee += ficheAttributeAsInt(perso, 'DEFDIV', 0);
-          defenseAffichee += modCarac(perso, 'agi');
+          defenseAffichee += valCarac(perso, 'agi');
         }
         if (defense != defenseAffichee)
           addLineToFramedDisplay(display, "Défense actuelle : " + defense);
@@ -37395,7 +37419,6 @@ var COFantasy2 = COFantasy2 || function() {
     rate: {
       fn: tricheOption
     },
-    recharger: wordDefaultOption,
     relanceSiMax: boolDefaultOption,
     remplaceAttribut: {
       fn: effetSubOption,
