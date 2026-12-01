@@ -1,4 +1,4 @@
-//Dernière modification : lun. 30 nov. 2026,  02:05
+//Dernière modification : mar. 01 déc. 2026,  10:58
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -2988,7 +2988,6 @@ var COFantasy2 = COFantasy2 || function() {
     } else {
       defense = attributeAsInt(perso, 'armureDeMana', 0, 3);
     }
-    defense += defenseBouclier(perso);
     return defense;
   }
 
@@ -3007,6 +3006,7 @@ var COFantasy2 = COFantasy2 || function() {
         defense -= attributeAsInt(perso, 'armureDeMetalRetiree', 0, 0);
       } else {
         defense += defenseArmure(perso);
+        defense += defenseBouclier(perso);
         defense += ficheAttributeAsInt(perso, 'def_buff', 0, opt);
         let mc = valCarac(perso, 'agi', opt);
         let p = predicateAsInt(perso, 'peauDePierre');
@@ -5768,17 +5768,17 @@ var COFantasy2 = COFantasy2 || function() {
               options.preDmg[target.token.id].resistanceALaMagieNaine = test;
             }
           }
-          if (!options.auto) {
-            //Seulement si elle n'est pas automatiquement réussie
-            if (isActive(target)) {
-              if (!options.pasDeDmg && options.contact &&
-                !options.ignoreTouteRD) {
-                if (attributeAsBool(target, 'encaisserUnCoup')) {
-                  options.preDmg = options.preDmg || {};
-                  options.preDmg[target.token.id] = options.preDmg[target.token.id] || {};
-                  options.preDmg[target.token.id].encaisserUnCoup = true;
-                }
+          if (isActive(target)) {
+            if (!options.pasDeDmg && options.contact &&
+              !options.ignoreTouteRD) {
+              if (attributeAsBool(target, 'encaisserUnCoup')) {
+                options.preDmg = options.preDmg || {};
+                options.preDmg[target.token.id] = options.preDmg[target.token.id] || {};
+                options.preDmg[target.token.id].encaisserUnCoup = true;
               }
+            }
+            if (!options.auto) {
+              //Seulement si elle n'est pas automatiquement réussie
               if (options.distance && !options.sortilege && !options.poudre && cibles.length == 1 && !target.critique) {
                 let test = testLimiteUtilisationsCapa(target, 'paradeDeProjectiles', 'tour');
                 if (test) {
@@ -6287,22 +6287,19 @@ var COFantasy2 = COFantasy2 || function() {
   }
 
   function appliquerEncaisserUnCoup(cible, options, evt) {
-    removeTokenAttr(cible, 'encaisserUnCoup', evt);
-    cible.extraRD = defenseArmure(cible);
+                finDEffetPerso(cible, 'encaisserUnCoup', evt);
+    cible.encaisserUnCoup = defenseArmure(cible);
+    if (predicateAsBool(cible, 'encaisserUnCoupAvecBouclier')) cible.encaisserUnCoup += defenseBouclier(cible);
     removePreDmg(options, cible, "encaisserUnCoup");
   }
 
   function commandeEncaisserUnCoup(cmd, playerId, pageId, optionsEncaisser, chevalier) {
     let evt;
-    if (cmd.length > 1) { //On relance pour un événement particulier
-      evt = findEvent(cmd[1]);
+      evt = findEvent(cmd[2]);
       if (evt === undefined) {
         error("L'action est trop ancienne ou a été annulée", cmd);
         return;
       }
-    } else {
-      evt = lastEvent();
-    }
     if (evt === undefined) {
       sendPlayer("Historique d'actions vide, pas d'action trouvée pour encaisser un coup", playerId);
       return;
@@ -7249,6 +7246,16 @@ var COFantasy2 = COFantasy2 || function() {
         }
         return;
       }
+      if (target.encaisserUnCoup) {
+        if (ef.effet.startsWith('etourdi')) {
+          target.messages.push(nomPerso(target) + " encaisse le coup étourdissant");
+          return;
+        }
+        if (ef.effet.startsWith('renverse')) {
+          if (!getState(target, 'renverse')) target.messages.push(nomPerso(target) + " encaisse et reste debout");
+          return;
+        }
+      }
       if (ef.arg === undefined) ef.arg = 1;
       if (!ef.save) {
         setEffetFrom(acteur, cibleEffet, ef.effet, ef.message, evt, pageId, ef, options);
@@ -7955,17 +7962,14 @@ var COFantasy2 = COFantasy2 || function() {
               lacherArme(target, target.armeGauche, evt);
             }
           }
-          // Compte le nombre de saves pour la synchronisation
-          // (On ne compte pas les psave, gérés dans dealFullDamage)
-          let saves = 0;
-          //ajoute les états sans save à la cible
           let etats = options.etats;
           if (target.etats) {
             if (etats) etats = etats.concat(target.etats);
             else etats = target.etats;
           }
           if (etats) {
-            etats.forEach(function(ce) {
+            etats.forEach(function(ce, index) {
+              if (getState(target, ce.etat)) return;
               if (options.sortilege &&
                 ((predicateAsBool(target, 'actionLibre') && (ce.etat == 'ralenti' || ce.etat == 'immobilise' || ce.etat == 'paralyse')) ||
                   (predicateAsInt(target, 'voieDeLArchange', 1) > 1 && (ce.etat == 'ralenti' || ce.etat == 'immobilise') && attributeAsBool(target, 'formeDAnge'))
@@ -7973,9 +7977,15 @@ var COFantasy2 = COFantasy2 || function() {
                 target.messages.push(nomPerso(target) + " reste libre de ses mouvements !");
                 return;
               }
-              if (ce.save) {
-                saves++;
-                return; //on le fera plus tard
+              if (target.encaisserUnCoup) {
+                if (ce.etat == 'etourdi') {
+                  target.messages.push(nomPerso(target) + " encaisse le coup étourdissant");
+                  return;
+                }
+                if (ce.etat == 'renverse') {
+                  if (!getState(target, 'renverse')) target.messages.push(nomPerso(target) + " encaisse et reste debout");
+                  return;
+                }
               }
               if (ce.typeDmg && immuniseAuType(target, ce.typeDmg, attaquant, options)) {
                 if (!target['msgImmunite_' + ce.typeDmg]) {
@@ -7984,13 +7994,29 @@ var COFantasy2 = COFantasy2 || function() {
                 }
                 return;
               }
-              if (testCondition(ce.condition, attaquant, [target], attackd20roll, options) && !getState(target, ce.etat)) {
-                setState(target, ce.etat, true, evt);
+              if (testCondition(ce.condition, attaquant, [target], attackd20roll, options)) {
                 let msgEtat;
                 if (ce.etat == 'mort')
                   msgEtat = 'tué' + eForFemale(target);
                 else
                   msgEtat = stringOfEtat(ce.etat, target);
+                if (ce.save) {
+                  let msgPour = " pour résister à un effet";
+                  let msgRate = ", " + nomPerso(target) + " est " + msgEtat + " par l'attaque";
+                  let saveOpts = {
+                    msgPour: msgPour,
+                    msgRate: msgRate,
+                    attaquant: attaquant,
+                    sortilege: options.sortilege,
+                    type: ce.typeDmg,
+                    bonus: predicateAsInt(target, 'bonusSaveContre_' + ce.etat, 0),
+                  };
+                  ce.save.etat = ce.etat;
+                  let rollId = 'etat_' + ce.etat + index + '_' + target.token.id;
+                  let reussite = save(ce.save, target, rollId, expliquer, saveOpts, evt);
+                  if (reussite) return;
+                }
+                setState(target, ce.etat, true, evt);
                 target.messages.push(nomPerso(target) + " est " + msgEtat + " par l'attaque");
                 if (ce.saveCarac) {
                   setTokenAttr(target, ce.etat + 'Save', ce.saveCarac, evt, {
@@ -8053,48 +8079,6 @@ var COFantasy2 = COFantasy2 || function() {
               target.dmgCoef = (target.dmgCoef || 0) + 1;
               target.touche++;
             }
-          }
-          if (etats && saves > 0) {
-            etats.forEach(function(ce, index) {
-              if (ce.save) {
-                if (testCondition(ce.condition, attaquant, [target], attackd20roll, options)) {
-                  let msgPour = " pour résister à un effet";
-                  let msgEtat;
-                  if (ce.etat == 'mort')
-                    msgEtat = 'tué' + eForFemale(target);
-                  else
-                    msgEtat = stringOfEtat(ce.etat, target);
-                  let msgRate = ", " + nomPerso(target) + " est " + msgEtat + " par l'attaque";
-                  let saveOpts = {
-                    msgPour: msgPour,
-                    msgRate: msgRate,
-                    attaquant: attaquant,
-                    sortilege: options.sortilege,
-                    type: ce.typeDmg,
-                    bonus: predicateAsInt(target, 'bonusSaveContre_' + ce.etat, 0),
-                  };
-                  ce.save.etat = ce.etat;
-                  let rollId = 'etat_' + ce.etat + index + '_' + target.token.id;
-                  let reussite = save(ce.save, target, rollId, expliquer, saveOpts, evt);
-                  if (!reussite) {
-                    setState(target, ce.etat, true, evt);
-                    if (ce.saveCarac) {
-                      setTokenAttr(target, ce.etat + 'Save', ce.saveCarac, evt, {
-                        maxVal: ce.saveDifficulte
-                      });
-                    }
-                  }
-                  saves--;
-                } else {
-                  if (ce.condition.type == 'moins') {
-                    target.messages.push(
-                      "Grâce à sa " + ce.condition.text + ", " + nomPerso(target) +
-                      " n'est pas " + stringOfEtat(ce.etat, target));
-                  }
-                  saves--;
-                }
-              }
-            });
           }
           // Tout ce qui se passe après les saves (autres que saves de diminution des dmg
           if (target.utiliseRuneProtection) {
@@ -8440,10 +8424,7 @@ var COFantasy2 = COFantasy2 || function() {
           let nbBoutons = 0;
           let line = nomPerso(target) + " peut :";
           if (preDmgToken.encaisserUnCoup) {
-            line += "<br/>" +
-              boutonSimple(
-                "!cof2-encaisser-un-coup " + target.token.id + ' ' + evt.id + ' --select ',
-                "encaisser le coup");
+            line += "<br/>" + boutonSimple( "!cof2-encaisser-un-coup " + target.token.id + ' ' + evt.id, "encaisser le coup");
             nbBoutons++;
           }
           if (preDmgToken.resistanceALaMagieNaine) {
@@ -10744,7 +10725,7 @@ var COFantasy2 = COFantasy2 || function() {
     };
     let modCarac = attributDeCarac(carac);
     if (!modCarac) {
-      error("Argument de valCarac "+carac+" invalide", perso);
+      error("Argument de valCarac " + carac + " invalide", perso);
       return 0;
     }
     let mod = ficheAttributeAsInt(perso, modCarac, 0);
@@ -10758,10 +10739,10 @@ var COFantasy2 = COFantasy2 || function() {
     };
     let modCarac = attributDeCarac(carac);
     if (!modCarac) {
-      error("Argument de valTestCarac "+carac+" invalide", perso);
+      error("Argument de valTestCarac " + carac + " invalide", perso);
       return 0;
     }
-    let mod = ficheAttributeAsInt(perso, modCarac+'_test', 0);
+    let mod = ficheAttributeAsInt(perso, modCarac + '_test', 0);
     mod += predicateAsInt(perso, 'bonus_' + modCarac, 0);
     return mod;
   }
@@ -13113,6 +13094,15 @@ var COFantasy2 = COFantasy2 || function() {
         rang: 5,
         def: 0,
       },
+    },
+    'encaisser un coup': {
+      action: {
+        nom: "Encaisser un coup",
+        type: 'M',
+        inutileSiAttributBool:'encaisserUnCoup',
+        cmd: "!cof2-effet encaisserUnCoup 1 --select @{selected|token_id}", //TODO implementer
+      },
+      encaisserUnCoupAvecBouclier: 'SELONRANG(,,,,1)',
     },
     //Voie du preux
     'ignorer la douleur': {
@@ -22005,13 +21995,19 @@ var COFantasy2 = COFantasy2 || function() {
       generic: true,
     },
     effrayeParCriDeGuerre: {
-      dureeEnTour: true,
+      dureeEnTours: true,
       activation: "est effrayé par le cri de guerre",
       activationF: "est effrayée par le cri de guerre",
       actif: "est effrayé par le cri de guerre",
       actifF: "est effrayée par le cri de guerre",
       fin: "retrouve du courage",
       prejudiciable: true,
+    },
+    encaisserUnCoup: {
+      dureeEnTours: true,
+      activation: "se met en position pour encaisser un coup",
+      actif: "est en position pour encaisser un coup",
+      fin: ''
     },
     flecheVivante: {
       dureeEnTours: true,
@@ -32676,8 +32672,8 @@ var COFantasy2 = COFantasy2 || function() {
     if (target.defautCuirasse) rd = 0;
     if (options.intercepter) rd += options.intercepter;
     if (target.intercepter) rd += target.intercepter;
-    if (target.extraRD) {
-      rd += target.extraRD;
+    if (target.encaisserUnCoup) {
+      rd += target.encaisserUnCoup;
       expliquer(nomPerso(target) + " encaisse le coup avec son armure");
     }
     if (target.extraRDBouclier) {
