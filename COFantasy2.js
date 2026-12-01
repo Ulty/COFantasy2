@@ -1,4 +1,4 @@
-//Dernière modification : mar. 01 déc. 2026,  10:58
+//Dernière modification : mar. 01 déc. 2026,  12:11
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -3764,7 +3764,7 @@ var COFantasy2 = COFantasy2 || function() {
       let bonusSceptre = predicateAsInt(attaquant, 'sceptre');
       if (bonusSceptre) {
         attBonus += bonusSceptre;
-        messageAttaqueDM("Sort", explications, options, bonusSceptre);
+        messageAttaqueDM('Sort', explications, options, bonusSceptre);
       }
     }
     if (options.bonusDM !== undefined && weaponStats && weaponStats.arc) {
@@ -5601,6 +5601,10 @@ var COFantasy2 = COFantasy2 || function() {
               target.dmgCoef = target.dmgCoef || 0;
               target.dmgCoef--;
               evt.succes = false;
+            } else if (options.demiDMSiRate) {
+              target.diviseDmg = target.diviseDmg || 1;
+              target.diviseDmg++;
+              evt.succes = false;
             } else touche = false;
           } else { // Touché normal
             attackResult = " => <span style='" + BS_LABEL + " " + BS_LABEL_SUCCESS + "'><b>succès</b></span>";
@@ -6203,14 +6207,19 @@ var COFantasy2 = COFantasy2 || function() {
         let attSkill = attackSkillBonus(attaquant, weaponStats, options);
         // debut de la partie affichage
         let action = "<b>Arme</b> : ";
+        let titre = weaponName;
         if (options.sortilege) action = "<b>Sort</b> : ";
+        else if (options.titre) {
+          action = weaponName + ' : ';
+          titre = options.titre;
+        }
         let label_type = BS_LABEL_INFO;
         let target = cibles[0];
         if (options.aoe || cibles.length > 1) {
           target = undefined;
           label_type = BS_LABEL_WARNING;
         }
-        action += "<span style='" + BS_LABEL + " " + label_type + "; text-transform: none; font-size: 100%;'>" + weaponName + "</span>";
+        action += "<span style='" + BS_LABEL + " " + label_type + "; text-transform: none; font-size: 100%;'>" + titre + "</span>";
         let display = startFramedDisplay(playerId, action, attaquant, {
           perso2: target,
           chuchote: options.secret,
@@ -6287,7 +6296,7 @@ var COFantasy2 = COFantasy2 || function() {
   }
 
   function appliquerEncaisserUnCoup(cible, options, evt) {
-                finDEffetPerso(cible, 'encaisserUnCoup', evt);
+    finDEffetPerso(cible, 'encaisserUnCoup', evt);
     cible.encaisserUnCoup = defenseArmure(cible);
     if (predicateAsBool(cible, 'encaisserUnCoupAvecBouclier')) cible.encaisserUnCoup += defenseBouclier(cible);
     removePreDmg(options, cible, "encaisserUnCoup");
@@ -6295,11 +6304,11 @@ var COFantasy2 = COFantasy2 || function() {
 
   function commandeEncaisserUnCoup(cmd, playerId, pageId, optionsEncaisser, chevalier) {
     let evt;
-      evt = findEvent(cmd[2]);
-      if (evt === undefined) {
-        error("L'action est trop ancienne ou a été annulée", cmd);
-        return;
-      }
+    evt = findEvent(cmd[2]);
+    if (evt === undefined) {
+      error("L'action est trop ancienne ou a été annulée", cmd);
+      return;
+    }
     if (evt === undefined) {
       sendPlayer("Historique d'actions vide, pas d'action trouvée pour encaisser un coup", playerId);
       return;
@@ -8424,7 +8433,7 @@ var COFantasy2 = COFantasy2 || function() {
           let nbBoutons = 0;
           let line = nomPerso(target) + " peut :";
           if (preDmgToken.encaisserUnCoup) {
-            line += "<br/>" + boutonSimple( "!cof2-encaisser-un-coup " + target.token.id + ' ' + evt.id, "encaisser le coup");
+            line += "<br/>" + boutonSimple("!cof2-encaisser-un-coup " + target.token.id + ' ' + evt.id, "encaisser le coup");
             nbBoutons++;
           }
           if (preDmgToken.resistanceALaMagieNaine) {
@@ -12566,7 +12575,7 @@ var COFantasy2 = COFantasy2 || function() {
         limiteArmure: 'arquebusier',
         combat: true,
         dm: true,
-        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --if NC < RANG ?{Effet|Desarmer,--desarmer|Renverser,--effet renverse|Affaiblir, --effet affaibli [[1d4]]} --if critique --messageMJ choisir un autre effet à appliquer parmis désarmé, renversé et affaibli 1d4 tours --endif --endif" //TODO: permettre un effet supplémentaire en cas de critique !
+        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --titre Mort ou vif --if NC < RANG ?{Effet|Desarmer,--desarmer|Renverser,--effet renverse|Affaiblir, --effet affaibli [[1d4]]} --if critique --messageMJ choisir un autre effet à appliquer parmis désarmé, renversé et affaibli 1d4 tours --endif --endif" //TODO: permettre un effet supplémentaire en cas de critique !
       },
     },
     'combattant aguerri': {
@@ -12751,7 +12760,7 @@ var COFantasy2 = COFantasy2 || function() {
         dm: true,
         limiteArmure: 'rodeur',
         armeEnMain: 'portee',
-        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --deMalus --plus 3d4E"
+        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --deMalus --plus 3d4E --titre Tir dans le mille"
       },
     },
     'tir rapide': {
@@ -12865,7 +12874,7 @@ var COFantasy2 = COFantasy2 || function() {
         limiteArmure: 'rodeur',
         armeDeContact: true,
         type: 'SELONRANG(L,L,L,L,A)',
-        cmd: "!cof2-attaque  @{selected|token_id} @{target|Cible|token_id} -1 --bonusAttaqueCarac AGI --plus AGI"
+        cmd: "!cof2-attaque  @{selected|token_id} @{target|Cible|token_id} -1 --bonusAttaqueCarac AGI --plus AGI --titre Attaque éclair"
       },
     },
     'perception heroique traqueur': {
@@ -12957,7 +12966,7 @@ var COFantasy2 = COFantasy2 || function() {
         type: 'L',
         armeDeContact: true,
         limiteArmure: 'barbare',
-        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --attaqueBrutale RANG --message Attaque brutale ! ?{Puissance ?|Normale,--plus 1d4E|Très brutal,--plus 2d4E --bonusAttaque -3}"
+        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --attaqueBrutale RANG --titre Attaque brutale ?{Puissance ?|Normale,--plus 1d4E|Très brutal,--plus 2d4E --bonusAttaque -3}"
       }
     },
     'force heroique': {
@@ -13014,7 +13023,7 @@ var COFantasy2 = COFantasy2 || function() {
         dm: true,
         pasAuContactAdversaire: true,
         limiteArmure: 'barbare',
-        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --deplaceDe 5 10 --deBonus --plus 1d4E',
+        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --deplaceDe 5 10 --deBonus --plus 1d4E --titre Charge',
       },
     },
     //Voie du primitif
@@ -13099,10 +13108,21 @@ var COFantasy2 = COFantasy2 || function() {
       action: {
         nom: "Encaisser un coup",
         type: 'M',
-        inutileSiAttributBool:'encaisserUnCoup',
+        combat: true,
+        inutileSiAttributBool: 'encaisserUnCoup',
         cmd: "!cof2-effet encaisserUnCoup 1 --select @{selected|token_id}", //TODO implementer
       },
       encaisserUnCoupAvecBouclier: 'SELONRANG(,,,,1)',
+    },
+    'frappe du justicier': {
+      action: {
+        nom: "Frappe du justicier",
+        type: 'L',
+        combat: true,
+        dm: true,
+        armeDeContact: true,
+        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --demiDMSiRate --titre Frappe du justicier",
+      },
     },
     //Voie du preux
     'ignorer la douleur': {
@@ -13200,7 +13220,7 @@ var COFantasy2 = COFantasy2 || function() {
         dm: true,
         type: 'L',
         predicatArmeEnMain: 'armeDePredilection',
-        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --deBonus --plus 1d4E --message Attaque parfaite !"
+        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --deBonus --plus 1d4E --titre Attaque parfaite"
       },
     },
     //Voie de la résistance
@@ -14240,7 +14260,7 @@ var COFantasy2 = COFantasy2 || function() {
         dm: true,
         combat: true,
         limiteArmure: 'pretre',
-        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --deBonus --plus @{selected|CHA} --chatimentDivin SELONRANG(1,1,1,1,2) --message Châtiment divin !',
+        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --deBonus --plus @{selected|CHA} --chatimentDivin SELONRANG(1,1,1,1,2) --titre Châtiment divin',
       },
     },
     'marteau de la foi': {
@@ -14393,7 +14413,7 @@ var COFantasy2 = COFantasy2 || function() {
         nom: 'charge',
         dm: true,
         type: 'L',
-        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --deplaceDe 20 --deBonus --pietine',
+        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --titre Charge --deplaceDe 20 --deBonus --pietine',
       }
     },
     'tape dur': {
@@ -14461,7 +14481,7 @@ var COFantasy2 = COFantasy2 || function() {
         dm: true,
         entrerEnCombet: true,
         type: 'A',
-        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --deBonus --sournoise 2',
+        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --titre Attaque mortelle --deBonus --sournoise 2',
       },
     },
     // Autres capacités
@@ -37134,6 +37154,7 @@ var COFantasy2 = COFantasy2 || function() {
     decrLimitePredicatParCombat: wordDefaultOption,
     decrLimitePredicatParTour: wordDefaultOption,
     deMalus: boolDefaultOption,
+    demiDMSiRate: boolDefaultOption,
     deplaceDe: {
       fn: deplaceDeOption,
     },
