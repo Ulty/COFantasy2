@@ -1,4 +1,4 @@
-//Dernière modification : mar. 01 déc. 2026,  12:11
+//Dernière modification : mar. 01 déc. 2026,  02:59
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -11586,6 +11586,7 @@ var COFantasy2 = COFantasy2 || function() {
     if (options.limiteAttribut) {
       if (perso) {
         let nomAttr = options.limiteAttribut.nom;
+        if (nomAttr) {
         let currentAttr = attributeAsInt(perso, nomAttr, 0);
         if (currentAttr >= options.limiteAttribut.limite) {
           depMana = depasseLimite(perso, nomAttr, options.limiteAttribut.message, msg, evt, options);
@@ -11593,6 +11594,9 @@ var COFantasy2 = COFantasy2 || function() {
         }
         if (!options.testeRessources) {
           setTokenAttr(perso, nomAttr, currentAttr + 1, evt);
+        }
+        } else {
+          error("Il manque le nom de la limite", options.limiteAttribut);
         }
       } else {
         error("Impossible de savoir à qui appliquer la limitation", options);
@@ -12365,6 +12369,10 @@ var COFantasy2 = COFantasy2 || function() {
     },
   };
 
+  const capacitePiquresDInsectes = {
+    piquresDInsectes: true,
+  };
+
   //Une entrée par capacités. Si 2 capacités ont le même nom, on peut ajouter un blanc puis le nom de la voie
   //Pour chaque capacité:
   // action est un objet, est actions est une liste d'actions, avec les champs:
@@ -13129,6 +13137,8 @@ var COFantasy2 = COFantasy2 || function() {
       bonusTestEvolutif_haranguer: true,
       ignorerLaDouleur: 1,
     },
+    "piqures d'insectes": capacitePiquresDInsectes,
+    "piqures d’insectes": capacitePiquresDInsectes,
     //Voie du meneur d'hommes
     'sans peur': {
       sansPeur: true,
@@ -14978,7 +14988,8 @@ var COFantasy2 = COFantasy2 || function() {
       let charPerso = getObj('character', perso.charId);
       let nom = charPerso.get('name');
       let idName = compagnon.id;
-      let charId = attributeAsString(perso, idName);
+      let charId;
+      if (idName) charId = attributeAsString(perso, idName);
       let character;
       if (charId) character = getObj('character', charId);
       if (character) {
@@ -15043,10 +15054,10 @@ var COFantasy2 = COFantasy2 || function() {
             if (token) token.remove();
           }
           charId = character.id;
-          setTokenAttr(perso, idName, charId);
+          if (idName) setTokenAttr(perso, idName, charId);
         }
       }
-      preds[idName] = charId;
+      if (idName) preds[idName] = charId;
       delete preds.compagnon;
     }
     //Capacités d'une autre voie
@@ -32674,10 +32685,13 @@ var COFantasy2 = COFantasy2 || function() {
     }
     if (options.distance) {
       if (rdTarget.distance) rd += rdTarget.distance;
-      let piqures = predicateAsInt(target, 'piquresDInsectes', 0);
-      if (piqures > 0) {
-        if (persoEstPNJ(target) || (ficheAttributeAsBool(target, 'armure_eqp', false) && ficheAttributeAsInt(target, 'armure', 0) > 5)) {
-          rd += piqures;
+      if (predicateAsBool(target, 'piquresDInsectes', 0)) {
+        if (persoEstPNJ(target)) rd += 3;
+        else {
+          let ta = typeArmurePortee(target);
+          if (ta < 3) rd += 3;
+          else if (ta < 5) rd += 2;
+          else if (ta < 7) rd += 1;
         }
       }
       if (!options.sortilege && rdTarget.projectiles)
