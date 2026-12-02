@@ -1,4 +1,4 @@
-//Dernière modification : mer. 02 déc. 2026,  01:23
+//Dernière modification : mer. 02 déc. 2026,  01:38
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -8136,6 +8136,9 @@ var COFantasy2 = COFantasy2 || function() {
             } =
             dealFullDamage(target, mainDmgRoll, additionalDmg, evt, target.critique,
               options, target.messages);
+            if (dmg > 0 && options.piqureDeRappel && valCarac(target, 'INT') < 0) {
+              target.messages.push("Doit prendre "+nomPerso(attaquant)+" pour cible pour sa prochaine attaque");
+            }
             if (options.sucerLeSang) {
               let suce = attributeAsInt(attaquant, 'sangSuce', 0);
               if (suce + dmg >= options.sucerLeSang) {
@@ -8683,7 +8686,7 @@ var COFantasy2 = COFantasy2 || function() {
       });
     }
     sendDisplay(display, attaquant, cibles, options);
-    if (attaquant) {
+    if (attaquant && !options.preDmg) {
       cibles.forEach(function(target) {
         if (evt.succes == false && options.contact && capaciteDisponible(target, 'riposteGuerrier', 'tour')) {
           displayAttaqueOpportunite(target.token.id, [attaquant], "de riposte", 'Ripostes', '--decrLimitePredicatParTour riposteGuerrier');
@@ -8737,7 +8740,7 @@ var COFantasy2 = COFantasy2 || function() {
       ennemisAuContact(attaquant, pageId).forEach(function(token) {
         let perso = persoOfToken(token);
         if (capaciteDisponible(perso, 'piqureDeRappel', 'tour')) {
-          let cmd = '!cof2-attaque ' + token.id + ' ' + attaquant.token.id + " -1 --piqureDeRappel";
+          let cmd = '!cof2-attaque ' + token.id + ' ' + attaquant.token.id + " -1 --piqureDeRappel --decrLimitePredicatParTour piqureDeRappel";
           let msg = boutonSimple(cmd, "Attaquer") + ' ' + nomPerso(attaquant) + " qui vous ignore ?";
           sendPerso(perso, msg, true);
         }
