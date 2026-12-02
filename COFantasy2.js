@@ -1,4 +1,4 @@
-//Dernière modification : mar. 01 déc. 2026,  02:59
+//Dernière modification : mer. 02 déc. 2026,  01:23
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -3022,7 +3022,7 @@ var COFantasy2 = COFantasy2 || function() {
   }
 
   //attaquant sont optionnels
-  function defenseOfPerso(perso, pageId, options = {}, attaquant = undefined) {
+  function defensePerso(perso, pageId, options = {}, attaquant = undefined) {
     if (options.difficultePVmax) {
       return pvPerso(perso).pvMax;
     } else if (options.difficultePV) {
@@ -3419,6 +3419,10 @@ var COFantasy2 = COFantasy2 || function() {
     if (attributeAsBool(perso, 'attributDeCombat_instinctDeSurvieHumain')) {
       defense += 2;
       explications.push("Instinct de survie => +2 en DEF");
+    }
+    if (attributeAsBool(perso, 'batonDeDruide')) {
+      defense += 2;
+      explications.push("Bâton de druide => +2 en DEF");
     }
     return defense;
   }
@@ -5455,7 +5459,7 @@ var COFantasy2 = COFantasy2 || function() {
             }
           }
         } else if (!options.auto) {
-          defense = defenseOfPerso(target, pageId, options, attaquant);
+          defense = defensePerso(target, pageId, options, attaquant);
           if (interchange && interchange.result) {
             defense += 3;
           }
@@ -7015,6 +7019,7 @@ var COFantasy2 = COFantasy2 || function() {
   }
 
   function attaqueNeTouchePas(attaquant, echecCritique, weaponStats, display, options, evt, explications, playerId, pageId, cibles) {
+    appliquerEffetsParActeur(attaquant, attaquant, options.effetSurLanceurSiRate, attaquant.messages, pageId, evt, options);
     afficheResultatsAttaque(display, explications, evt, attaquant, cibles, playerId, pageId, weaponStats, options, echecCritique);
     if (echecCritique) {
       let regardPetrifiant = cibles.find(function(target) {
@@ -7080,6 +7085,8 @@ var COFantasy2 = COFantasy2 || function() {
         else attCarBonus = modForce + Math.floor(bonus / 2);
       } else if (weaponStats.armeNaturelle && predicateAsBool(attaquant, 'DMMainNuesAvecVOL') && weaponStats.attCarBonus == '@{for}') {
         attCarBonus = Math.max(valCarac(attaquant, 'FOR', options), valCarac(attaquant, 'VOL', options));
+      } else if (options.peutRemplacerFORParAGI && weaponStats.attCarBonus == '@{for}') {
+        attCarBonus = Math.max(valCarac(attaquant, 'FOR', options), valCarac(attaquant, 'AGI', options));
       } else {
         attCarBonus = computeCarValue(attaquant, weaponStats.attCarBonus);
         if (attCarBonus === undefined) {
@@ -7224,11 +7231,14 @@ var COFantasy2 = COFantasy2 || function() {
     }
   }
 
-  function appliquerEffetsParActeur(acteur, target, effets, expliquer, pageId, evt, options = {}) {
+  function appliquerEffetsParActeur(acteur, target, effets, explications, pageId, evt, options = {}, surLanceur = true) {
     if (!effets) return;
     effets.forEach(function(ef, index) {
       let cibleEffet = target;
-      if (ef.surLanceur) cibleEffet = acteur;
+      if (ef.surLanceur) {
+        if (surLanceur) cibleEffet = acteur;
+        else return;
+      }
       if (ef.finEffet) {
         if (!attributeAsBool(cibleEffet, ef.effet)) {
           let etat = effetEtatTemp(ef.effet);
@@ -7290,6 +7300,9 @@ var COFantasy2 = COFantasy2 || function() {
       let rollId = 'effet_' + ef.effet + index + '_' + cibleEffet.token.id;
       let duree;
       if (ef.message.dureeEnTours) duree = ef.arg;
+      let expliquer = function(msg) {
+        explications.push(msg);
+      };
       let reussite = save(ef.save, cibleEffet, rollId, expliquer, saveOpts, evt);
       if (reussite && duree && ef.save.demiDuree) {
         reussite = false;
@@ -7586,6 +7599,7 @@ var COFantasy2 = COFantasy2 || function() {
         afficheResultatsAttaque(display, explications, evt, attaquant, cibles, playerId, pageId, weaponStats, options);
       }
     };
+    let surLanceur = true;
     ciblesTouchees.forEach(function(target) {
       //l'évaluation finale des conditions quand on sait si l'attaque a touché.
       evalITE(attaquant, target, attackd20roll, options, 1, evt, explications, options, function() {
@@ -7787,7 +7801,22 @@ var COFantasy2 = COFantasy2 || function() {
         if (predicateAsBool(attaquant, 'laissezLeMoi') &&
           getState(target, 'chef')) {
           ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
-          target.messages.push("Laissez-le moi ! => +1d6 DM");
+          target.messages.push("Laissez-le moi ! => +1d4° DM");
+          let saveOpts = {
+            msgPour: " pour garder la tête froide",
+            msgReussite: ', ' + onGenre(target, "il peut attaquer qui il", "elle peut attaquer qui elle") + ' veut',
+            msgRate: ", ne peut attaquer que " + nomPerso(attaquant) + " à son prochain tour",
+            attaquant,
+          };
+          let sav = {
+            carac: 'INT',
+            seuil: 15
+          };
+          let saveId = 'chefLaissezLeMoi' + target.token.id;
+          let expliquer = function(msg) {
+            target.messages.push(msg);
+          };
+          save(sav, target, saveId, expliquer, saveOpts, evt);
         }
         //Bonus aux DMs dus au défi samouraï
         let defiSamouraiAttr = tokenAttribute(attaquant, 'defiSamourai');
@@ -7825,8 +7854,7 @@ var COFantasy2 = COFantasy2 || function() {
           mainDmgRollDice = options.dmCible;
           mainDmgType = options.dmCible.type;
         } else {
-          mainDmgRollDice = computeMainDmgRollExpr(attaquant, target, weaponStats, attNbDices,
-            attDMBonus, options);
+          mainDmgRollDice = computeMainDmgRollExpr(attaquant, target, weaponStats, attNbDices, attDMBonus, options);
         }
         //Additional damage
         let additionalDmg = options.additionalDmg.concat(target.additionalDmg);
@@ -8022,6 +8050,9 @@ var COFantasy2 = COFantasy2 || function() {
                   };
                   ce.save.etat = ce.etat;
                   let rollId = 'etat_' + ce.etat + index + '_' + target.token.id;
+                  let expliquer = function(msg) {
+                    target.messages.push(msg);
+                  };
                   let reussite = save(ce.save, target, rollId, expliquer, saveOpts, evt);
                   if (reussite) return;
                 }
@@ -8062,10 +8093,8 @@ var COFantasy2 = COFantasy2 || function() {
             if (effets) effets = effets.concat(target.effets);
             else effets = target.effets;
           }
-          let expliquer = function(msg) {
-            target.messages.push(msg);
-          };
-          appliquerEffetsParActeur(attaquant, target, effets, expliquer, pageId, evt, options);
+          appliquerEffetsParActeur(attaquant, target, effets, target.messages, pageId, evt, options, surLanceur);
+          surLanceur = false; //Pour ne pas appliquer plus d'une fois ces effets
           // Peut faire peur à la cible
           if (options.peur) {
             peurOneToken(target, options.peur.seuil, options.peur.duree, {}, target.messages, evt);
@@ -8704,6 +8733,15 @@ var COFantasy2 = COFantasy2 || function() {
       if (options.annuleMvtCible) {
         reprendreMvtInterrompu(attaquant, options.annuleMvtCible, evt);
       }
+      //Recherche si un des adversaires au contact peut faire une piqûre de rappel
+      ennemisAuContact(attaquant, pageId).forEach(function(token) {
+        let perso = persoOfToken(token);
+        if (capaciteDisponible(perso, 'piqureDeRappel', 'tour')) {
+          let cmd = '!cof2-attaque ' + token.id + ' ' + attaquant.token.id + " -1 --piqureDeRappel";
+          let msg = boutonSimple(cmd, "Attaquer") + ' ' + nomPerso(attaquant) + " qui vous ignore ?";
+          sendPerso(perso, msg, true);
+        }
+      });
     }
     if (!options.preDmg) {
       attackCallback(playerId, pageId, options, evt);
@@ -11587,14 +11625,14 @@ var COFantasy2 = COFantasy2 || function() {
       if (perso) {
         let nomAttr = options.limiteAttribut.nom;
         if (nomAttr) {
-        let currentAttr = attributeAsInt(perso, nomAttr, 0);
-        if (currentAttr >= options.limiteAttribut.limite) {
-          depMana = depasseLimite(perso, nomAttr, options.limiteAttribut.message, msg, evt, options);
-          if (!depMana) return true;
-        }
-        if (!options.testeRessources) {
-          setTokenAttr(perso, nomAttr, currentAttr + 1, evt);
-        }
+          let currentAttr = attributeAsInt(perso, nomAttr, 0);
+          if (currentAttr >= options.limiteAttribut.limite) {
+            depMana = depasseLimite(perso, nomAttr, options.limiteAttribut.message, msg, evt, options);
+            if (!depMana) return true;
+          }
+          if (!options.testeRessources) {
+            setTokenAttr(perso, nomAttr, currentAttr + 1, evt);
+          }
         } else {
           error("Il manque le nom de la limite", options.limiteAttribut);
         }
@@ -12259,7 +12297,7 @@ var COFantasy2 = COFantasy2 || function() {
   const cmdFoudre = "!cof2-attaque  @{selected|token_id} @{target|Cible|token_id} Foudre --auto --dm 4d4E+@{selected|CHA} --ligne --electrique --sortilege --portee 10 --psave AGI [[10+@{selected|CHA}]] --fx beam-holy";
 
   //Il est important de terminer par l'effet de strangulationReconductible
-  const cmdStrangulation = "!cof2-attaque  @{selected|token_id} @{target|Cible|token_id} Strangulation --sortilege --seulementVivant --dm 1d4E+@{selected|INT} --portee 20 --effet strangulation 1 --effetSurLanceur strangulationReconductible 2 0 --valeur @{target|Cible|token_id}";
+  const cmdStrangulation = "!cof2-attaque  @{selected|token_id} @{target|Cible|token_id} Strangulation --sortilege --attaqueMagiqueOpposee --seulementVivant --dm 1d4E+@{selected|INT} --portee 20 --effet strangulation 1 --effetSurLanceur strangulationReconductible 2 0 --valeur @{target|Cible|token_id}";
 
   const capaciteBouclierDeLaFoi = {
     bouclierDeLaFoi: "SELONRANG(1,1,1,1,2)",
@@ -12371,6 +12409,10 @@ var COFantasy2 = COFantasy2 || function() {
 
   const capacitePiquresDInsectes = {
     piquresDInsectes: true,
+  };
+
+  const capaciteLaissezLeMoi = {
+    laissezLeMoi: true,
   };
 
   //Une entrée par capacités. Si 2 capacités ont le même nom, on peut ajouter un blanc puis le nom de la voie
@@ -13139,6 +13181,8 @@ var COFantasy2 = COFantasy2 || function() {
     },
     "piqures d'insectes": capacitePiquresDInsectes,
     "piqures d’insectes": capacitePiquresDInsectes,
+    'laissez‑le‑moi': capaciteLaissezLeMoi,
+    'laissez-le-moi': capaciteLaissezLeMoi,
     //Voie du meneur d'hommes
     'sans peur': {
       sansPeur: true,
@@ -13282,6 +13326,10 @@ var COFantasy2 = COFantasy2 || function() {
     'prouesse': {
       prouesse: true,
       Restriction_prouesse: 'armure_guerrier',
+    },
+    'piqure de rappel': {
+      piqureDeRappel: true,
+      Restriction_piqureDeRappel: 'armure_guerrier',
     },
     //Voies d'ensorceleur ///////////////////////////////////////////
     //Voie de l'air
@@ -14136,6 +14184,23 @@ var COFantasy2 = COFantasy2 || function() {
       Restriction_ignoreTerrainsDifficiles: 'armure_druide',
       bonusTerrainDifficile: true,
       Restriction_bonusTerrainDifficile: 'armure_druide',
+    },
+    'baton de druide': {
+      action: {
+        nom: "Bâton de druide",
+        type: 'L',
+        combat: true,
+        dm: true,
+        limiteArmure: 'druide',
+        armeEnMain: 'baton',
+        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --dm 1d4E --peutRemplacerFORParAGI --effetSurLanceur batonDeDruide 1 --effetSurLanceurSiRate batonDeDruide 1",
+        debloqueActions: [{
+          nom: 'Second coup de bâton',
+          type: 'G',
+          combat: true,
+          cmd: "!cof2-attaque  @{selected|token_id} @{target|Cible|token_id} -1 --dm 1d4E --peutRemplacerFORParAGI --limiteParTour 1 attaqueBatonDeDruide",
+        }],
+      },
     },
     //Voie du protecteur
     'baies magiques': {
@@ -15073,6 +15138,9 @@ var COFantasy2 = COFantasy2 || function() {
             warnParam = false;
             log("Il manque le paramètre de la capacité " + capacite + " pour " + nomPerso(perso) + " (capacité à choisir)");
           }
+        } else if (!cap.nom) {
+          log("Capacité sans nom, venant de " + capacite + " pour " + nomPerso(perso));
+          log(cap);
         } else {
           let opt = {...options
           };
@@ -19626,6 +19694,15 @@ var COFantasy2 = COFantasy2 || function() {
           return attributeAsBool(perso, 'prisonVegetale') || attributeAsBool(perso, 'estAgrippeParValeur');
         case 'paralyse':
           return attributeAsBool(perso, 'paralyseGoule') || attributeAsBool(perso, 'poisonParalysant');
+        case 'chef':
+          {
+            const equipes = stateCOF.equipes;
+            for (const ne in equipes) {
+              const equipe = equipes[ne];
+              if (equipe.chef == perso.charId) return true;
+            }
+            return false;
+          }
       }
     }
     return res;
@@ -21942,6 +22019,12 @@ var COFantasy2 = COFantasy2 || function() {
       actif: "a raté une attaque à distance",
       fin: '',
       visible: false
+    },
+    batonDeDruide: {
+      dureeEnTours: true,
+      activation: "combat en utilisant les 2 extremités du bâton",
+      actif: "utilise son bâton pour se défendre",
+      fin: '',
     },
     bloque: {
       //Valeur : l'id du token qui est bloqué
@@ -28115,10 +28198,7 @@ var COFantasy2 = COFantasy2 || function() {
       addLineToFramedDisplay(display, nomPerso(perso1) + " réussit son action");
       perso1.messages = [];
       perso2.messages = [];
-      let expliquer = function(msg) {
-        perso2.messages.push(msg);
-      };
-      appliquerEffetsParActeur(perso1, perso2, options.effets, expliquer, pageId, evt, options);
+      appliquerEffetsParActeur(perso1, perso2, options.effets, perso2.messages, pageId, evt, options);
       perso1.messages.forEach(function(msg) {
         addLineToFramedDisplay(display, msg);
       });
@@ -30413,9 +30493,9 @@ var COFantasy2 = COFantasy2 || function() {
           let carac = options.avecCarac || 'FOR';
           attCar = valCarac(attaquant, carac, options);
           let bonusAttCarac = options.bonusAttaqueCarac;
-          if ((weaponStats.armeLegere && carac == 'FOR' && predicateAsBool(attaquant, 'armesLegeresAvecAGI')) ||
-            weaponStats.armeNaturelle && carac == 'FOR' && predicateAsBool(attaquant, 'mainsNuesAvecAGI')
-          ) {
+          if (carac == 'FOR' && ((weaponStats.armeLegere && predicateAsBool(attaquant, 'armesLegeresAvecAGI')) ||
+              weaponStats.armeNaturelle && predicateAsBool(attaquant, 'mainsNuesAvecAGI') ||
+              options.peutRemplacerFORParAGI)) {
             let bonusAgi = valCarac(attaquant, 'AGI', options);
             let swap;
             if (bonusAttCarac) {
@@ -34911,7 +34991,7 @@ var COFantasy2 = COFantasy2 || function() {
           addLineToFramedDisplay(display, nomArme + " est enduit de poison.");
         }
       });
-      let defense = defenseOfPerso(perso, pageId, {
+      let defense = defensePerso(perso, pageId, {
         test: true
       });
       let defenseMontree;
@@ -36531,9 +36611,10 @@ var COFantasy2 = COFantasy2 || function() {
       state.lastEtat.arg = valeur;
     }
     let scope = state.scope;
-    scope.seulementVivant = scope.seulementVivant || mEffet.seulementVivant;
-    scope.effets = scope.effets || [];
-    scope.effets.push(state.lastEtat);
+    if (!ctx.surLanceur) scope.seulementVivant = scope.seulementVivant || mEffet.seulementVivant;
+    let op = ctx.optName || 'effets';
+    scope[op] = scope[op] || [];
+    scope[op].push(state.lastEtat);
   }
 
   function effetSubOption(ctx, cmd, options, state, optionString, pageId) {
@@ -37229,6 +37310,10 @@ var COFantasy2 = COFantasy2 || function() {
       fn: effetOption,
       surLanceur: true,
     },
+    effetSurLanceurSiRate: {
+      fn: effetOption,
+      optName: 'effetSurLanceurSiRate',
+    },
     electrique: {
       fn: dmgTypeOption
     },
@@ -37410,6 +37495,8 @@ var COFantasy2 = COFantasy2 || function() {
     peur: {
       fn: peurOption,
     },
+    peutRemplacerFORParAGI: boolDefaultOption,
+    piqureDeRappel: boolDefaultOption,
     plageEchecCritique: {
       fn: integerOption,
       min: 0,
