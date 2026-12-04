@@ -289,10 +289,11 @@ tr {line-height: 25px;}
                 </ul>
                 <p>Dans tous les cas, si le personnage dégaine une arme à 2 mains, le script fait enlever le bouclier.</p>
               </div>
-              <h4 class="text-secondary" >Objets magiques</h4>
+              <h4 class="text-secondary" id="objets-magiques">Objets magiques</h4>
               <div class="decalage">
                 <p>Pour les grimoires de pouvoir, utiliser le champs <code>equip-props</code> de l'équipement. Il faut mettre en première ligne <code>Grimoire de pouvoir</code>, suivi de <code>profane</code> ou <code>mystique</code>. Mettre ensuite les noms de capacité, à raison d'une capacité par ligne. On peut mettre plusieurs fois une capacité pour pouvoir utiliser le sorts plus d'une fois par jour.</p>
                 <p>Pour les objets de pouvoir qui permettent d'utiliser une action venant d'une capacité, vous pouvez mettre dans les propriétés de l'objet (champ <code>equip-props</code>) un prédicat <code>pouvoir</code> de valeur le nom de la capacité (entre guillemets, si le nom est composé de plusieurs mots). La limite du nombre d'utilisations peut être donnée dans le même champ par un prédicat <code>pouvoirLimiteParJour</code> de valeur le nombre d'utilisations maximum par jour.</p>
+                <p>Pour les armes +<i>n</i>, il suffit de mettre <code>+<i>n</i></code> dans les modificateurs de l'attaque (Par exemple <code>+1</code> pour une arme +1). Pour les armes avec un bonus élémentaire, le script reconnaît les mots-clés suivants dans les modificateurs : <code>deFeu</code>, <code>deFroid</code>, <code>dElectricite</code>, <code>dAcide</code>, ainsi que leurs versions intenses : <code>deFeuIntense</code>, <code>deFroidIntense</code>, <code>dElectriciteIntense</code> et <code>dAcideIntense</code>.
                 <p>Pour les autres pouvoirs, il y a un champ <code>equip-predicats</code>, dont les prédicats sont lus et pris en compte quand l'objet est équipé.</p>
               </div>
               <h4 class="text-secondary" id="consommables">Utilisation des ressources (potions, parchemins, ...) <code>!cof2-lister-ressources</code></h4>
@@ -407,7 +408,6 @@ tr {line-height: 25px;}
 
                   <li><code>--dmSiRate <i>dmg</i></code> : si l'attaque rate, la cible est quand même touchée et se voit infliger <i>dmg</i> dégâts.</li>
                   <li><code>--demiDMSiRate</code> : si l'attaque rate, la cible est quand même touchée et se voit infliger la moitié des dégâts.</li>
-                  <li><code>--toucheDoubleDmg</code> : si l'attaque rate, elle inflige les dégâts normaux, et si elle touche, elle double les dégâts de base. Pas cumulable avec <code>dmSiRate</code>.</li>
                   <li><code>--draineMana <i>d</i></code> : si l'attaque touche, elle enlève <i>d</i> points de mana. <i>d</i> peut être un nombre une expression de dés simple, comme <code>1d4+1</code>.</li>
                   <li><code>--save <i>carac seuil</i></code> : même effet que <code>--psave</code>, mais pour annuler le dernier <code>--effet</code> ou <code>etat</code> (aucun effet sur les DM). Si on rajoute un argument <code>demiDuree</code> au save, alors la réussite du save ne fait que diviser par 2 sa durée.</li>
                   <li><code>--saveDM <i>carac seuil</i></code> : même effet que <code>--psave</code>, mais pour annuler l'ensemble des dégâts.</li>
@@ -1405,7 +1405,7 @@ tr {line-height: 25px;}
                 <ol>
                   <li><strong>Asphyxie :</strong> le sort apparaît automatiquement dans les actions du tour.</li>
                   <li><strong>Maîtrise des éléments :</strong> le sort apparaît automatiquement dans les actions du tour.</li>
-                  <li></li>
+                  <li><strong>Arme élémentaire :</strong> le script propose un sort pour l'arme en main, et un autre pour enchanter les armes des alliés. Pour le non-cumul avec des armes ayant des bonus élémentaires, pensez à utiliser les modificateurs de type <code>deFeu</code> (voir les <a href=#objets-magiques>objets magiques</a>), ou bien ajoutez un modificateur <code>élémentaire</code> à l'arme en question. Pour l'instant, la réduction de PM ne concerne que les attaques.</li>
                   <li><strong>Respiration aquatique :</strong> peu de support pour le sort, à part compter combien de temps il est actif.</li>
                 </ol>
                 <h4 class="text-secondary">Voie de la magie protectrice</h4>
@@ -1437,8 +1437,8 @@ tr {line-height: 25px;}
                 <h4 class="text-secondary">Voie de la méditation</h4>
                 <ol>
                   <li><strong>Pacifisme :</strong> tout devrait être géré.</li>
-                  <li></li>
-                  <li></li>
+                  <li><strong>Transe de guérison :</strong> le script propose l'action, mais ne fait pas passer le temps, car le temps passerait pour tout le monde. Au MJ de gérer cet aspect.</li>
+                  <li><strong>Maîtrise du ki :</strong> le script ajoute les buffs sur la fiche.</li>
                   <li><strong>Volonté héroïque :</strong> le script ajoute un buff sur l'augmentation de caractéristique, et donne un dé bonus aux tests (sans toucher au champ de caractéristique héroïque sur la fiche)</li>
                 </ol>
                 <h4 class="text-secondary">Voie du poing</h4>
@@ -1448,7 +1448,7 @@ tr {line-height: 25px;}
                 <h4 class="text-secondary">Voie du vent</h4>
                 <ol>
                   <li><strong>Pas du vent :</strong> tout devrait être géré.</li>
-                  <li></li>
+                  <li><strong>Course du vent :</strong> tout devrait être géré.</li>
                   <li></li>
                   <li><strong>Agilité héroïque :</strong> le script ajoute un buff sur l'augmentation de caractéristique, et donne un dé bonus aux tests (sans toucher au champ de caractéristique héroïque sur la fiche)</li>
                 </ol>

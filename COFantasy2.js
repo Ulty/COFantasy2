@@ -1,4 +1,4 @@
-//Dernière modification : mer. 02 déc. 2026,  01:38
+//Dernière modification : ven. 04 déc. 2026,  04:48
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -5572,10 +5572,6 @@ var COFantasy2 = COFantasy2 || function() {
             if (options.dmSiRate) {
               target.dmRate = true;
               evt.succes = false;
-            } else if (options.toucheDoubleDmg) {
-              target.dmgCoef = target.dmgCoef || 0;
-              target.dmgCoef--;
-              evt.succes = false;
             } else touche = false;
             echecCritique = true;
           } else if ((paralyse || options.ouvertureMortelle || targetd20roll == 20 ||
@@ -5600,10 +5596,6 @@ var COFantasy2 = COFantasy2 || function() {
             evt.succes = false;
             if (options.dmSiRate) {
               target.dmRate = true;
-              evt.succes = false;
-            } else if (options.toucheDoubleDmg) {
-              target.dmgCoef = target.dmgCoef || 0;
-              target.dmgCoef--;
               evt.succes = false;
             } else if (options.demiDMSiRate) {
               target.diviseDmg = target.diviseDmg || 1;
@@ -6149,6 +6141,54 @@ var COFantasy2 = COFantasy2 || function() {
         updateNextInit(attaquant);
       }
       setTokenAttr(attaquant, nomCharges, currentCharge, evt);
+    }
+    //Les armes élémemtaires
+    if (weaponStats.arme) {
+      if (options.deFeu) {
+        ajouteDesEvolutifs(attaquant, 1, options, 'feu');
+        options.elementaire = true;
+      }
+      if (options.deFeuIntense) {
+        ajouteDesEvolutifs(attaquant, 2, options, 'feu');
+        options.elementaire = true;
+      }
+      if (options.deFroid) {
+        ajouteDesEvolutifs(attaquant, 1, options, 'froid');
+        options.elementaire = true;
+      }
+      if (options.deFroidIntense) {
+        ajouteDesEvolutifs(attaquant, 2, options, 'froid');
+        options.elementaire = true;
+      }
+      if (options.dElectricite) {
+        ajouteDesEvolutifs(attaquant, 1, options, 'electrique');
+        options.elementaire = true;
+      }
+      if (options.dElectriciteIntense) {
+        ajouteDesEvolutifs(attaquant, 2, options, 'electrique');
+        options.elementaire = true;
+      }
+      if (options.dAcide) {
+        ajouteDesEvolutifs(attaquant, 1, options, 'acide');
+        options.elementaire = true;
+      }
+      if (options.dAcideIntense) {
+        ajouteDesEvolutifs(attaquant, 2, options, 'acide');
+        options.elementaire = true;
+      }
+    }
+    let armeElem = attributeAsInt(attaquant, 'armeElementaire', -1);
+    if (armeElem > -1) {
+      let elem = getValeurOfEffet(attaquant, 'armeElementaire');
+      if (!elem) {
+        error("Impossible de trouver l'élément de l'arme élémentaire", options);
+      } else {
+        if (armeElem == attackLabel && !options.elementaire) ajouteDesEvolutifs(attaquant, 1, options, elem);
+        if (options.mana && options.type == elem) {
+          let arme = armesEnMain(attaquant);
+          if (arme.label == armeElem) options.mana--;
+        }
+      }
     }
     // Effets quand on rentre en combat
     entrerEnCombat(attaquant, cibles, explications, evt);
@@ -8137,7 +8177,7 @@ var COFantasy2 = COFantasy2 || function() {
             dealFullDamage(target, mainDmgRoll, additionalDmg, evt, target.critique,
               options, target.messages);
             if (dmg > 0 && options.piqureDeRappel && valCarac(target, 'INT') < 0) {
-              target.messages.push("Doit prendre "+nomPerso(attaquant)+" pour cible pour sa prochaine attaque");
+              target.messages.push("Doit prendre " + nomPerso(attaquant) + " pour cible pour sa prochaine attaque");
             }
             if (options.sucerLeSang) {
               let suce = attributeAsInt(attaquant, 'sangSuce', 0);
@@ -12446,6 +12486,7 @@ var COFantasy2 = COFantasy2 || function() {
   //  - predicatArmeEnMain: comme armeEnMain, mais la valeur est un prédicat qui contient ce que le perso peut porter
   //  - pasAuContactAdversaire
   //  - surMonture: le personnage doit être sur une monture
+  //  - perteDePV: ne montre l'action que si le personnage a perdu des PV
   //  - limiteArmure: limitation d'armure
   //  - aPartirDeRang: action disponible seulement à partir d'un certain rang dans la voie
   //  - debloqueActions: liste d'actions qui sont débloquées pour le tour si on exécute la cmd
@@ -13694,7 +13735,7 @@ var COFantasy2 = COFantasy2 || function() {
         type: 'L',
         mana: 2,
         limiteArmure: 'forgesort',
-        cmd: "!cof2-effet runeDePuissance armeEnMain --dureeEnMinutes 1440 --cible @{target|Bénéficiaire|token_id} --noSelect",
+        cmd: "!cof2-effet runeDePuissance armeEnMain --dureeEnMinutes 1440 --select @{target|Bénéficiaire|token_id}",
       },
     },
     //Voies de magicien /////////////////////////////////////////////
@@ -13819,6 +13860,25 @@ var COFantasy2 = COFantasy2 || function() {
         bufPersonnelNonCumulable: 'maitriseDesElements',
         cmd: "!cof2-effet maitriseDesElements SELONRANG(3,4,5,6,7) --dureeEnMinutes @{selected|INT} --select @{selected|token_id}",
       }
+    },
+    'arme elementaire': {
+      profil: 'magicien',
+      actions: [{
+        nom: "Arme élémentaire personnelle",
+        type: 'A',
+        mana: 3,
+        limiteArmure: 'magicien',
+        bufPersonnelNonCumulable: 'armeElementaire',
+        armeEnMain: true,
+        cmd: "!cof2-effet armeElementaire armeEnMain --dureeEnMinutes @{selected|INT} --valeur ?{Élément|feu|froid|acide|electrique} --select @{selected|token_id}",
+      }, {
+        nom: "Arme élémentaire",
+        type: 'L',
+        mana: 3,
+        limiteArmure: 'magicien',
+        utilitaire: true,
+        cmd: "!cof2-effet armeElementaire armeEnMain --dureeEnMinutes @{selected|INT} --valeur ?{Élément|feu|froid|acide|electrique} --select @{target|Bénéficiaire|token_id} --portee 0",
+      }],
     },
     'respiration aquatique': {
       profil: 'magicien',
@@ -14286,6 +14346,38 @@ var COFantasy2 = COFantasy2 || function() {
       pacifisme: true,
       Restriction_pacifisme: 'armure_moine',
     },
+    'transe de guerison': {
+      bonusTranseDeGuerison: 0,
+      plusParVoieDeRang: {
+        predicat: 'bonusTranseDeGuerison',
+        profil: 'moine',
+        rang: 4,
+        def: 0,
+      },
+      action: {
+        nom: "Transe de guérison",
+        horsCombat: true,
+        perteDePV: true,
+        cmd: "!cof2-soin 1d4E+@{selected|VOL} --plusDeEvolPred bonusTranseDeGuerison --select @{selected|token_id} --limiteParCombat 1 transeDeGuerison --limiteParJour 3 transeDeGuerison --message médite pendant 10 minutes",
+      },
+    },
+    'maitrise du ki': {
+      buffsSurFiche: [{
+        nom: 'Maîtrise du ki (init)',
+        attrib: 'init',
+        value: '[VOL]',
+        limiteArmure: 'moine',
+      }, {
+        nom: 'Maîtrise du ki (PV)',
+        attrib: 'pv',
+        value: '[VOL]',
+      }, {
+        nom: 'Maîtrise du ki (DEF)',
+        attrib: 'def',
+        value: 'SELONRANG(2,2,2,2,3)',
+        limiteArmure: 'moine',
+      }]
+    },
     'volonte heroique': {
       VOL_heroique: true,
       buffsSurFiche: [{
@@ -14307,8 +14399,19 @@ var COFantasy2 = COFantasy2 || function() {
         nom: 'Pas du vent',
         attrib: 'init',
         value: '3',
+        limiteArmure: 'moine'
       }],
       fractionneMvt: 1,
+    },
+    'course du vent': {
+      courseDuVent: 'SELONRANG(5,5,5,5,10)', //Pour l'augmentation de la vitesse
+      Restriction_courseDuVent: 'armure_moine',
+      buffsSurFiche: [{
+        nom: 'Course du vent',
+        attrib: 'def',
+        value: 'SELONRANG(1,1,1,1,2)',
+        limiteArmure: 'moine'
+      }],
     },
     //Voies de prêtre ////////////////////////////////////////////
     //Voie de la foi
@@ -14408,7 +14511,7 @@ var COFantasy2 = COFantasy2 || function() {
         type: 'L',
         mana: 2,
         utilitaire: true,
-        cmd: "!cof2-action soigne @{target|Cible|token_name} d'un poison ou d'une maladie --cible @{target|Cible|token_id} --portee 0 --noSelect",
+        cmd: "!cof2-action soigne @{target|Cible|token_name} d'un poison ou d'une maladie --select @{target|Cible|token_id} --portee 0",
       },
     },
     'recuperation majeure': {
@@ -14476,7 +14579,7 @@ var COFantasy2 = COFantasy2 || function() {
       action: {
         nom: "Donner une action",
         type: 'G',
-        cmd: '!cof2-action donne un ordre à @{target|Cible|token_name} --donneAction EA --cible @{target|Cible|token_id} --limiteParTour 1 ordreSergent --noSelect',
+        cmd: '!cof2-action donne un ordre à @{target|Cible|token_name} --donneAction EA --select @{target|Cible|token_id} --limiteParTour 1 ordreSergent',
       },
     },
     'capitaine': {
@@ -17297,6 +17400,7 @@ var COFantasy2 = COFantasy2 || function() {
 
   function vitessePerso(perso) {
     let vitesse = ficheAttributeAsInt(perso, 'vitesse', 10);
+    vitesse += predicateAsInt(perso, 'courseDuVent', 0, 5);
     if (getState(perso, 'essouffle') || getState(perso, 'invalide')) vitesse = vitesse / 2;
     if (attributeAsBool(perso, 'formeGazeuse')) vitesse = vitesse / 2;
     else {
@@ -17398,6 +17502,13 @@ var COFantasy2 = COFantasy2 || function() {
         return ligne;
       }
     }
+    if (action.perteDePV) {
+      let {
+        pv,
+        pvMax
+      } = pvPerso(perso);
+      if (pv >= pvMax) return ligne;
+    }
     if (!typeActionPossible(perso, action.type)) return ligne;
     if (action.limiteArmure && !persoEstPNJ(perso)) {
       let ar = armureRestreinte(perso, action.limiteArmure);
@@ -17421,7 +17532,7 @@ var COFantasy2 = COFantasy2 || function() {
     if (action.armeEnMain || action.predicatArmeEnMain || action.armeChaqueMain) {
       let armeEnMain = armesEnMain(perso);
       if (!armeEnMain) return ligne;
-      if (action.armeEnMain && !armeEnMain[action.armeEnMain]) return ligne;
+      if (action.armeEnMain && action.armeEnMain !== true && !armeEnMain[action.armeEnMain]) return ligne;
       if (action.predicatArmeEnMain) {
         let armesSpec = predicatesNamed(perso, action.predicatArmeEnMain);
         let good = armesSpec.find(function(as) {
@@ -22382,6 +22493,12 @@ var COFantasy2 = COFantasy2 || function() {
       activationF: "s'est trouvée un nouvel ami",
       actif: "a un bon ami",
       prejudiciable: true,
+    },
+    armeElementaire: {
+      //Valeur courante: le label de l'attaque correspondant à l'arme
+      activation: "l'arme est enchantée",
+      actif: "possède une arme élémentaire",
+      fin: "l'enchantement s'estompe",
     },
     armureDeMana: {
       //courant: bonus d'armure
@@ -29319,7 +29436,7 @@ var COFantasy2 = COFantasy2 || function() {
 
   //Renvoie
   //  total: entier, de valeur 1dk + bonus
-  //  deVal: la valeur de la partie dé seule
+  //  deVal: la valeur de la partie dé seule (0 si on n'a pas lancé de dé)
   //  display: un texte à afficher, de la bonne couleur, et avec tooltip
   //  type: le type donne en argument, pour pouvoir passer ça directement à dealFullDamage. Si pas donné en arg, c'est 'normal'
   //args peut être un nombre > 0 (le nombre de faces) ou bien un objet compatible avec le résultat de parseDice:
@@ -32014,6 +32131,7 @@ var COFantasy2 = COFantasy2 || function() {
   // - dmgDisplay
   // - dmg
   // - dmgDrain
+  // otherDmg est une liste d'objets calculés par rollDePlus
   function dealFullDamage(target, dmg, otherDmg, evt, crit, options = {}, explications = false) {
     let expliquer = function(msg) {
       if (explications) explications.push(msg);
@@ -32106,9 +32224,6 @@ var COFantasy2 = COFantasy2 || function() {
         expliquer("le coup critique rend " + nomPerso(target) + " furieu" + onGenre(target, 'x', 'se'));
         setTokenAttr(target, 'fureurDrakonideCritique', true, evt);
       }
-      if (predicateAsBool(target, 'memePasMal')) {
-        options.memePasMal = (dmgTotal / dmgCoef) * critCoef;
-      }
       let firstBonusCritique = true;
       let x = {
         dmgDisplay,
@@ -32133,9 +32248,6 @@ var COFantasy2 = COFantasy2 || function() {
           x.dmgDisplay += '+' + dmSpec.display;
           x.dmgTotal += dmSpec.total;
         });
-      }
-      if (options.memePasMal !== undefined) {
-        options.memePasMal += x.dmgTotal - dmgTotal;
       }
       dmgDisplay = x.dmgDisplay;
       dmgTotal = x.dmgTotal;
@@ -32174,7 +32286,228 @@ var COFantasy2 = COFantasy2 || function() {
         }
       });
     }
-    return dealDamageAfterDmgExtra(target, mainDmgType, dmgTotal, dmgDisplay, showTotal, dmgParType, dmgExtra, crit, options, evt, expliquer);
+    let rd;
+    let rdElems = 0;
+    if (attributeAsBool(target, 'protectionContreLesElements')) {
+      rdElems =
+        getIntValeurOfEffet(target, 'protectionContreLesElements', 1, 'voieDeLaMagieElementaire') * 2;
+    }
+    if (dmgTotal > 0 && immuniseAuType(target, mainDmgType, options.attaquant, options)) {
+      if (expliquer && !target['msgImmunite_' + mainDmgType]) {
+        expliquer(nomPerso(target) + " ne semble pas affecté par " + stringOfType(mainDmgType));
+        target['msgImmunite_' + mainDmgType] = true;
+      }
+      dmgTotal = 0;
+      dmgDisplay = '0';
+      showTotal = false;
+      if (Object.keys(dmgParType).length === 0) {
+        return {
+          dmgDisplay,
+          dmg: 0,
+          dmgDrain: 0
+        };
+      }
+    } else if (!(target.ignoreTouteRD || options.ignoreTouteRD)) {
+      rd = getRDS(target);
+      let rdMain = typeRD(rd, mainDmgType);
+      if (mainDmgType == 'normal') {
+        if (options.tranchant && rd.tranchant) rdMain += rd.tranchant;
+        if (options.perforant && rd.perforant) rdMain += rd.perforant;
+        if (options.contondant && rd.contondant) rdMain += rd.contondant;
+      } else if ((mainDmgType == 'poison' || mainDmgType == 'feu' || mainDmgType == 'froid') && !options.magique && rd.nature && !dmgNaturel(options)) {
+        rdMain += rd.nature;
+      }
+      if (options.asphyxie) rdMain = rd.asphyxie || 0; //On ignore les autres RD
+      if (rd.drain && (options.vampirise || target.vampirise) && mainDmgType != 'drain') {
+        rdMain += rd.drain;
+      }
+      if (options.hache && rd.hache) {
+        rdMain += rd.hache;
+      }
+      if (target.ignoreMoitieRD) rdMain = parseInt(rdMain / 2);
+      if (target.ignoreRD) {
+        if (target.ignoreRD > rdMain) {
+          target.ignoreRD -= rdMain;
+          rdMain = 0;
+        } else {
+          rdMain -= target.ignoreRD;
+          target.ignoreRD = 0;
+        }
+      }
+      if (rdMain > 0 && dmgTotal > 0) {
+        dmgTotal -= rdMain;
+        if (dmgTotal < 0) {
+          rdMain += dmgTotal;
+          dmgTotal = 0;
+        }
+        dmgDisplay += " - " + rdMain;
+        showTotal = true;
+      }
+      if (rd.elementaire) rdElems += rd.elementaire;
+      if (target.ignoreMoitieRD) rdElems = parseInt(rdElems / 2);
+      if (rdElems > 0 && dmgTotal > 0 && estElementaire(mainDmgType)) {
+        if (dmgTotal > rdElems) {
+          dmgDisplay += ' - ' + rdElems;
+          dmgTotal -= rdElems;
+          rdElems = 0;
+        } else {
+          dmgDisplay += ' - ' + dmgTotal;
+          rdElems -= dmgTotal;
+          dmgTotal = 0;
+        }
+      }
+      let additionalType = {
+        magique: options.magique,
+        tranchant: options.tranchant,
+        perforant: options.perforant,
+        contondant: options.contondant,
+        sortilege: options.sortilege,
+        hache: options.hache,
+        ferFroid: options.ferFroid,
+        adamantium: options.adamantium,
+        beni: options.beni
+      };
+      let remainingRD = 0;
+      if (rdMain < 0) remainingRD = rdMain;
+      let resSauf = applyRDSauf(rd.sauf, mainDmgType, dmgTotal, dmgDisplay, additionalType, target, showTotal, remainingRD);
+      dmgTotal = resSauf.total;
+      dmgDisplay = resSauf.display;
+      showTotal = resSauf.showTotal;
+    }
+    // Damage mitigaters for main damage
+    mitigate(target, mainDmgType,
+      function(div) {
+        div = div || 2;
+        dmgTotal = Math.ceil(dmgTotal / div);
+        if (dmgExtra) dmgDisplay = "(" + dmgDisplay + ")";
+        dmgDisplay += " / " + div;
+        showTotal = true;
+      },
+      function() {
+        if (dmgTotal > 0) {
+          dmgDisplay += '-' + dmgTotal;
+          dmgTotal = 0;
+        }
+      },
+      function() {
+        dmgTotal = Math.floor(dmgTotal * 1.5);
+        if (dmgExtra) dmgDisplay = "(" + dmgDisplay + ")";
+        dmgDisplay += " x 1.5";
+        showTotal = true;
+      },
+      expliquer, options);
+    let dmSuivis = {
+      drain: 0
+    }; //si il faut noter les DMs d'un type particulier
+    if (mainDmgType == 'drain') dmSuivis.drain = dmgTotal;
+    predicatesNamed(target, 'vitaliteSurnaturelle').forEach(function(a) {
+      if (typeof a != 'string') return;
+      let indexType = a.indexOf('/');
+      if (indexType < 0 || indexType == a.length) return;
+      a = a.substring(indexType + 1);
+      let typeVitalite = a.split(',');
+      typeVitalite.forEach(function(tv) {
+        if (tv == mainDmgType) dmSuivis[tv] = dmgTotal;
+        else dmSuivis[tv] = 0;
+      });
+    });
+    // Autres sources de dégâts
+    let critOther = dmgCoef > 1;
+    let dealOneType = function(dmgType, listeDmg) {
+      showTotal = true;
+      let dm = 0;
+      let typeDisplay = "";
+      listeDmg.forEach(function(d) {
+        let res = partialSave(d, target, false, d.display, d.total, expliquer, evt);
+        let addTypeDisplay = d.display;
+        let mult = 1;
+        if (critOther && d.jetTotal === 0) mult = dmgCoef;
+        if (res) {
+          dm += res.total * mult;
+          addTypeDisplay = res.dmgDisplay;
+        } else {
+          dm += d.total * mult;
+        }
+        if (mult > 1) addTypeDisplay = '(' + addTypeDisplay + ') x' + mult;
+        if (typeDisplay === '') typeDisplay = addTypeDisplay;
+        else typeDisplay += "+" + addTypeDisplay;
+      });
+      if (!(target.ignoreTouteRD || options.ignoreTouteRD)) {
+        rd = rd || getRDS(target);
+        let rdl = typeRD(rd, dmgType);
+        if (dmgType == 'normal') {
+          if (options.tranchant && rd.tranchant) rdl += rd.tranchant;
+          if (options.perforant && rd.perforant) rdl += rd.perforant;
+          if (options.contondant && rd.contondant) rdl += rd.contondant;
+        } else if ((dmgType == 'poison' || dmgType == 'feu' || dmgType == 'froid') && !options.magique && rd.nature && !dmgNaturel(options)) {
+          rdl += rd.nature;
+        }
+        if (target.ignoreMoitieRD) rdl = parseInt(rdl / 2);
+        if (target.ignoreRD) {
+          if (target.ignoreRD > rdl) {
+            target.ignoreRD -= rdl;
+            rdl = 0;
+          } else {
+            rdl -= target.ignoreRD;
+            target.ignoreRD = 0;
+          }
+        }
+        if (rdl > 0 && dm > 0) {
+          dm -= rdl;
+          if (dm < 0) {
+            rdl += dm;
+            dm = 0;
+          }
+          typeDisplay += "-" + rdl;
+        }
+        if (rdElems > 0 && dm > 0 && estElementaire(dmgType)) {
+          if (dm > rdElems) {
+            typeDisplay += ' - ' + rdElems;
+            dm -= rdElems;
+            rdElems = 0;
+          } else {
+            typeDisplay += ' - ' + dm;
+            rdElems -= dm;
+            dm = 0;
+          }
+        }
+        let additionalType = {
+          sortilege: options.sortilege,
+          magique: options.magique
+        };
+        let resSauf = applyRDSauf(rd.sauf, dmgType, dm, typeDisplay, additionalType, target);
+        dm = resSauf.total;
+        typeDisplay = resSauf.display;
+        mitigate(target, dmgType,
+          function(div) {
+            div = div || 2;
+            dm = Math.ceil(dm / div);
+            if (listeDmg.length > 1) typeDisplay = "(" + typeDisplay + ")";
+            typeDisplay += " / " + div;
+          },
+          function() {
+            if (dm > 0) {
+              typeDisplay += "-" + dm;
+              dm = 0;
+            }
+          },
+          function() {
+            dm = Math.floor(dm * 1.5);
+            if (listeDmg.length > 1) typeDisplay = "(" + typeDisplay + ")";
+            typeDisplay += " x 1.5";
+          },
+          expliquer, options);
+        dmgTotal += dm;
+        dmgDisplay += "+" + typeDisplay;
+        if (_.has(dmSuivis, dmgType)) {
+          dmSuivis[dmgType] = dm;
+        }
+      }
+    };
+    for (let dt in dmgParType) {
+      if (dt != mainDmgType) dealOneType(dt, dmgParType[dt]);
+    }
+    return dealDamageAfterOthers(target, crit, options, evt, expliquer, dmgTotal, dmgDisplay, showTotal, dmSuivis);
   }
 
   function getRDS(perso) {
@@ -32446,238 +32779,6 @@ var COFantasy2 = COFantasy2 || function() {
     if (div > 1) divide(div);
   }
 
-  //On a déterminé les DM du type principal(possiblement après save des dmgExtra, maintenant on applique les résistances, puis on ajoute les DM d'autres types
-  function dealDamageAfterDmgExtra(target, mainDmgType, dmgTotal, dmgDisplay, showTotal, dmgParType, dmgExtra, crit, options, evt, expliquer) {
-    let rd;
-    let rdElems = 0;
-    if (attributeAsBool(target, 'protectionContreLesElements')) {
-      rdElems =
-        getIntValeurOfEffet(target, 'protectionContreLesElements', 1, 'voieDeLaMagieElementaire') * 2;
-    }
-    if (dmgTotal > 0 && immuniseAuType(target, mainDmgType, options.attaquant, options)) {
-      if (expliquer && !target['msgImmunite_' + mainDmgType]) {
-        expliquer(nomPerso(target) + " ne semble pas affecté par " + stringOfType(mainDmgType));
-        target['msgImmunite_' + mainDmgType] = true;
-      }
-      dmgTotal = 0;
-      dmgDisplay = '0';
-      showTotal = false;
-      if (Object.keys(dmgParType).length === 0) {
-        return {
-          dmgDisplay,
-          dmg: 0,
-          dmgDrain: 0
-        };
-      }
-    } else if (!(target.ignoreTouteRD || options.ignoreTouteRD)) {
-      rd = getRDS(target);
-      let rdMain = typeRD(rd, mainDmgType);
-      if (mainDmgType == 'normal') {
-        if (options.tranchant && rd.tranchant) rdMain += rd.tranchant;
-        if (options.perforant && rd.perforant) rdMain += rd.perforant;
-        if (options.contondant && rd.contondant) rdMain += rd.contondant;
-      } else if ((mainDmgType == 'poison' || mainDmgType == 'feu' || mainDmgType == 'froid') && !options.magique && rd.nature && !dmgNaturel(options)) {
-        rdMain += rd.nature;
-      }
-      if (options.asphyxie) rdMain = rd.asphyxie || 0; //On ignore les autres RD
-      if (rd.drain && (options.vampirise || target.vampirise) && mainDmgType != 'drain') {
-        rdMain += rd.drain;
-      }
-      if (options.hache && rd.hache) {
-        rdMain += rd.hache;
-      }
-      if (target.ignoreMoitieRD) rdMain = parseInt(rdMain / 2);
-      if (target.ignoreRD) {
-        if (target.ignoreRD > rdMain) {
-          target.ignoreRD -= rdMain;
-          rdMain = 0;
-        } else {
-          rdMain -= target.ignoreRD;
-          target.ignoreRD = 0;
-        }
-      }
-      if (rdMain > 0 && dmgTotal > 0) {
-        dmgTotal -= rdMain;
-        if (dmgTotal < 0) {
-          rdMain += dmgTotal;
-          dmgTotal = 0;
-        }
-        dmgDisplay += " - " + rdMain;
-        showTotal = true;
-      }
-      if (rd.elementaire) rdElems += rd.elementaire;
-      if (target.ignoreMoitieRD) rdElems = parseInt(rdElems / 2);
-      if (rdElems > 0 && dmgTotal > 0 && estElementaire(mainDmgType)) {
-        if (dmgTotal > rdElems) {
-          dmgDisplay += ' - ' + rdElems;
-          dmgTotal -= rdElems;
-          rdElems = 0;
-        } else {
-          dmgDisplay += ' - ' + dmgTotal;
-          rdElems -= dmgTotal;
-          dmgTotal = 0;
-        }
-      }
-      let additionalType = {
-        magique: options.magique,
-        tranchant: options.tranchant,
-        perforant: options.perforant,
-        contondant: options.contondant,
-        sortilege: options.sortilege,
-        hache: options.hache,
-        ferFroid: options.ferFroid,
-        adamantium: options.adamantium,
-        beni: options.beni
-      };
-      let remainingRD = 0;
-      if (rdMain < 0) remainingRD = rdMain;
-      let resSauf = applyRDSauf(rd.sauf, mainDmgType, dmgTotal, dmgDisplay, additionalType, target, showTotal, remainingRD);
-      dmgTotal = resSauf.total;
-      dmgDisplay = resSauf.display;
-      showTotal = resSauf.showTotal;
-    }
-    // Damage mitigaters for main damage
-    mitigate(target, mainDmgType,
-      function(div) {
-        div = div || 2;
-        dmgTotal = Math.ceil(dmgTotal / div);
-        if (dmgExtra) dmgDisplay = "(" + dmgDisplay + ")";
-        dmgDisplay += " / " + div;
-        showTotal = true;
-      },
-      function() {
-        if (dmgTotal > 0) {
-          dmgDisplay += '-' + dmgTotal;
-          dmgTotal = 0;
-        }
-      },
-      function() {
-        dmgTotal = Math.floor(dmgTotal * 1.5);
-        if (dmgExtra) dmgDisplay = "(" + dmgDisplay + ")";
-        dmgDisplay += " x 1.5";
-        showTotal = true;
-      },
-      expliquer, options);
-    let dmSuivis = {
-      drain: 0
-    }; //si il faut noter les DMs d'un type particulier
-    if (mainDmgType == 'drain') dmSuivis.drain = dmgTotal;
-    predicatesNamed(target, 'vitaliteSurnaturelle').forEach(function(a) {
-      if (typeof a != 'string') return;
-      let indexType = a.indexOf('/');
-      if (indexType < 0 || indexType == a.length) return;
-      a = a.substring(indexType + 1);
-      let typeVitalite = a.split(',');
-      typeVitalite.forEach(function(tv) {
-        if (tv == mainDmgType) dmSuivis[tv] = dmgTotal;
-        else dmSuivis[tv] = 0;
-      });
-    });
-    // Autres sources de dégâts
-    let critOther = crit;
-    let dealOneType = function(dmgType, listeDmg) {
-      showTotal = true;
-      let dm = 0;
-      let typeDisplay = "";
-      listeDmg.forEach(function(d) {
-        let res = partialSave(d, target, false, d.display, d.total, expliquer, evt);
-        let addTypeDisplay = d.display;
-        if (res) {
-          dm += res.total;
-          if (critOther) {
-            dm += res.total;
-            if (options.memePasMal) options.memePasMal += res.total;
-          }
-          addTypeDisplay = res.dmgDisplay;
-        } else {
-          dm += d.total;
-          if (critOther) {
-            dm += d.total;
-            if (options.memePasMal) options.memePasMal += d.total;
-          }
-        }
-        if (critOther) addTypeDisplay = '(' + addTypeDisplay + ') x2';
-        if (typeDisplay === '') typeDisplay = addTypeDisplay;
-        else typeDisplay += "+" + addTypeDisplay;
-      });
-      if (!(target.ignoreTouteRD || options.ignoreTouteRD)) {
-        rd = rd || getRDS(target);
-        let rdl = typeRD(rd, dmgType);
-        if (dmgType == 'normal') {
-          if (options.tranchant && rd.tranchant) rdl += rd.tranchant;
-          if (options.perforant && rd.perforant) rdl += rd.perforant;
-          if (options.contondant && rd.contondant) rdl += rd.contondant;
-        } else if ((dmgType == 'poison' || dmgType == 'feu' || dmgType == 'froid') && !options.magique && rd.nature && !dmgNaturel(options)) {
-          rdl += rd.nature;
-        }
-        if (target.ignoreMoitieRD) rdl = parseInt(rdl / 2);
-        if (target.ignoreRD) {
-          if (target.ignoreRD > rdl) {
-            target.ignoreRD -= rdl;
-            rdl = 0;
-          } else {
-            rdl -= target.ignoreRD;
-            target.ignoreRD = 0;
-          }
-        }
-        if (rdl > 0 && dm > 0) {
-          dm -= rdl;
-          if (dm < 0) {
-            rdl += dm;
-            dm = 0;
-          }
-          typeDisplay += "-" + rdl;
-        }
-        if (rdElems > 0 && dm > 0 && estElementaire(dmgType)) {
-          if (dm > rdElems) {
-            typeDisplay += ' - ' + rdElems;
-            dm -= rdElems;
-            rdElems = 0;
-          } else {
-            typeDisplay += ' - ' + dm;
-            rdElems -= dm;
-            dm = 0;
-          }
-        }
-        let additionalType = {
-          sortilege: options.sortilege,
-          magique: options.magique
-        };
-        let resSauf = applyRDSauf(rd.sauf, dmgType, dm, typeDisplay, additionalType, target);
-        dm = resSauf.total;
-        typeDisplay = resSauf.display;
-        mitigate(target, dmgType,
-          function(div) {
-            div = div || 2;
-            dm = Math.ceil(dm / div);
-            if (listeDmg.length > 1) typeDisplay = "(" + typeDisplay + ")";
-            typeDisplay += " / " + div;
-          },
-          function() {
-            if (dm > 0) {
-              typeDisplay += "-" + dm;
-              dm = 0;
-            }
-          },
-          function() {
-            dm = Math.floor(dm * 1.5);
-            if (listeDmg.length > 1) typeDisplay = "(" + typeDisplay + ")";
-            typeDisplay += " x 1.5";
-          },
-          expliquer, options);
-        dmgTotal += dm;
-        dmgDisplay += "+" + typeDisplay;
-        if (_.has(dmSuivis, dmgType)) {
-          dmSuivis[dmgType] = dm;
-        }
-      }
-    };
-    for (let dt in dmgParType) {
-      if (dt != mainDmgType) dealOneType(dt, dmgParType[dt]);
-    }
-    return dealDamageAfterOthers(target, crit, options, evt, expliquer, dmgTotal, dmgDisplay, showTotal, dmSuivis);
-  }
-
   function ajouterBarreDMTemp(perso, pvmax, evt) {
     const token = perso.token;
     let tempDmg;
@@ -32764,7 +32865,6 @@ var COFantasy2 = COFantasy2 || function() {
       if (ficheAttributeAsBool(target, 'casque_on', false))
         rdCrit += ficheAttributeAsInt(target, 'casque_rd', 0);
       rd += rdCrit;
-      if (options.memePasMal) options.memePasMal -= rdCrit;
     }
     if (options.distance) {
       if (rdTarget.distance) rd += rdTarget.distance;
@@ -32837,8 +32937,6 @@ var COFantasy2 = COFantasy2 || function() {
       else dmgDisplay += " / 2";
       showTotal = true;
       dmgTotal = Math.ceil(dmgTotal / 2);
-      if (options.memePasMal)
-        options.memePasMal = Math.ceil(options.memePasMal / 2);
       dmSuivis = _.map(dmSuivis, function(d) {
         return Math.ceil(d / 2);
       });
@@ -32872,8 +32970,6 @@ var COFantasy2 = COFantasy2 || function() {
           else dmgDisplay += " / 2";
           showTotal = true;
           dmgTotal = Math.ceil(dmgTotal / 2);
-          if (options.memePasMal)
-            options.memePasMal = Math.ceil(options.memePasMal / 2);
           dmSuivis = _.map(dmSuivis, function(d) {
             return Math.ceil(d / 2);
           });
@@ -32886,24 +32982,11 @@ var COFantasy2 = COFantasy2 || function() {
     }
     if (options.divise) {
       dmgTotal = Math.ceil(dmgTotal / options.divise);
-      if (options.memePasMal)
-        options.memePasMal = Math.ceil(options.memePasMal / options.divise);
       dmSuivis = _.map(dmSuivis, function(d) {
         return Math.ceil(d / options.divise);
       });
       dmgDisplay = "(" + dmgDisplay + ")/" + options.divise;
       showTotal = true;
-    }
-    if (crit && options.memePasMal && options.memePasMal > 0) {
-      dmgTotal -= options.memePasMal;
-      if (dmgTotal < 0) {
-        options.memePasMal += dmgTotal;
-        dmgTotal = 0;
-      }
-      expliquer("Même pas mal : ignore " + options.memePasMal + " PVs et peut enrager");
-      let mpm = attributeAsInt(target, 'memePasMalIgnore', 0);
-      setTokenAttr(target, 'memePasMalIgnore', mpm + options.memePasMal, evt);
-      setAttrDuree(target, 'memePasMalBonus', 3, evt);
     }
     if (dmgTotal <= 0) {
       if (showTotal) dmgDisplay += " = " + dmgTotal;
@@ -37242,6 +37325,8 @@ var COFantasy2 = COFantasy2 || function() {
     critique: {
       fn: tricheOption
     },
+    dAcide: boolDefaultOption,
+    dAcideIntense: boolDefaultOption,
     debloqueAction: {
       fn: integerOption,
     },
@@ -37251,6 +37336,12 @@ var COFantasy2 = COFantasy2 || function() {
     },
     decrLimitePredicatParCombat: wordDefaultOption,
     decrLimitePredicatParTour: wordDefaultOption,
+    deFeu: boolDefaultOption,
+    deFeuIntense: boolDefaultOption,
+    deFroid: boolDefaultOption,
+    deFroidIntense: boolDefaultOption,
+    dElectricite: boolDefaultOption,
+    dElectriciteIntense: boolDefaultOption,
     deMalus: boolDefaultOption,
     demiDMSiRate: boolDefaultOption,
     deplaceDe: {
@@ -37320,6 +37411,7 @@ var COFantasy2 = COFantasy2 || function() {
     electrique: {
       fn: dmgTypeOption
     },
+    elementaire: boolDefaultOption,
     elixir: boolDefaultOption,
     else: {
       fn: elseOption
