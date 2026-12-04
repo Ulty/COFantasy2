@@ -1,4 +1,4 @@
-//Dernière modification : ven. 04 déc. 2026,  04:48
+//Dernière modification : ven. 04 déc. 2026,  04:51
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -14412,6 +14412,10 @@ var COFantasy2 = COFantasy2 || function() {
         value: 'SELONRANG(1,1,1,1,2)',
         limiteArmure: 'moine'
       }],
+    },
+    'course des airs': {
+      //TODO: il faudra tenir compte de cette capacité quand on tiendra compte des terrains difficiles
+      immunite_immobilise: true,
     },
     //Voies de prêtre ////////////////////////////////////////////
     //Voie de la foi
