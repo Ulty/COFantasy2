@@ -1,4 +1,4 @@
-//Dernière modification : lun. 07 déc. 2026,  04:52
+//Dernière modification : lun. 07 déc. 2026,  05:33
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -31081,7 +31081,7 @@ var COFantasy2 = COFantasy2 || function() {
     }
     lineId = lineId.substring(i + 1);
     res += lineId.toLowerCase() + '~';
-    if (weaponStats.deuxMains || options.deuxMains) res += '1';
+    if (weaponStats.deuxMains) res += '1';
     else res += '0';
     return res;
   }
@@ -31135,7 +31135,10 @@ var COFantasy2 = COFantasy2 || function() {
             autre: true
           };
         default:
-          return parseArmeEnMain(s);
+          let res = parseArmeEnMain(s);
+          s = ficheAttribute(perso, 'main_autre', '0');
+          if (s == '2m') res.deuxMains = true;
+          return res;
       }
     }
   }
@@ -31242,6 +31245,7 @@ var COFantasy2 = COFantasy2 || function() {
       perso.arme = getWeaponStats(perso, mainPrincipale.label);
       if (mainPrincipale.deuxMains) {
         perso.armesEnMain = 'calculee';
+        perso.arme.deuxMains = true;
         return perso.arme;
       }
     }
@@ -31348,7 +31352,7 @@ var COFantasy2 = COFantasy2 || function() {
     let mainGauche;
     if (!mainDroite || !mainDroite.deuxMains)
       mainGauche = getEnMain(perso, 'gauche');
-    let armeActuelleTenueADeuxMains;
+    let armeActuelleTenueADeuxMains = mainDroite.deuxMains;
     let tientBouclier;
     if (mainGauche) {
       if (mainGauche.deuxiemeMain) {
@@ -31375,7 +31379,7 @@ var COFantasy2 = COFantasy2 || function() {
     } else if (options.gauche) {
       rienAFaire = labelArmeActuelleGauche == labelArme;
     } else if (options.seulementDroite) {
-      rienAFaire = labelArmeActuelle == labelArme;
+      rienAFaire = !armeActuelleTenueADeuxMains && labelArmeActuelle == labelArme;
     } else { //soit 2 armes, soit pas précisé
       if (labelArmeActuelle == labelArme) {
         if (armeActuelleTenueADeuxMains) {
