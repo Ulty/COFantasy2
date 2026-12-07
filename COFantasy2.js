@@ -1,4 +1,4 @@
-//Dernière modification : lun. 07 déc. 2026,  06:24
+//Dernière modification : lun. 07 déc. 2026,  06:50
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -1461,7 +1461,7 @@ var COFantasy2 = COFantasy2 || function() {
         return;
       case 'artificiel':
         stateCOF.milieu = 'artificiel';
-        sendPlayer("Les joueurs sont maintenant en milieu naturel", playerId);
+        sendPlayer("Les joueurs sont maintenant en milieu artificiel", playerId);
         return;
     }
     if (!stateCOF.milieu) sendPlayer("Le milieu actuel n'est pas défini", playerId);
@@ -3423,6 +3423,11 @@ var COFantasy2 = COFantasy2 || function() {
     if (attributeAsBool(perso, 'batonDeDruide')) {
       defense += 2;
       explications.push("Bâton de druide => +2 en DEF");
+    }
+    if (stateCOF.milieu == 'naturel') {
+      let bonus = predicateAsInt(perso, 'grandPas', 0, 1);
+      defense += bonus;
+      explications.push("Milieu naturel => +"+bonus+" en DEF");
     }
     return defense;
   }
@@ -13002,6 +13007,17 @@ var COFantasy2 = COFantasy2 || function() {
         limiteArmure: 'rodeur',
         cmd: "!cof2-nature-nourriciere @{selected|token_id} --limiteParJour 1 natureNourriciere",
       }
+    },
+    'grand pas': {
+      grandPas: 'SELONRANG(1,1,1,1,2)',//Pour le bonus en DEF
+      Restriction_grandPas: 'armre_rodeur',
+      action: {
+        nom: 'Grand pas',
+        type: 'G',
+        milieu: 'naturel',
+        limiteArmure: 'rodeur',
+        cmd: '!cof2-mvt @{selected|token_id} 10 --limiteParTour 1 grandPas',
+      },
     },
     //Voie du traqueur
     'eclaireur': {
