@@ -1,4 +1,4 @@
-//Dernière modification : ven. 04 déc. 2026,  04:51
+//Dernière modification : lun. 07 déc. 2026,  01:54
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -310,7 +310,7 @@ var COFantasy2 = COFantasy2 || function() {
   };
 
 
-  // Génération de unique ID pour les repeating fields
+  // Génération de unique ID pour les repeating fields, copie de celle des sheet workers pour être compatible. Seul problème, les ID ne sont pas vraiement uniques à cause des _ transformés en Z. Et même comme ça, il semblerait que les majuscules sont ignorées, donc plein de collisions
 
   let previousUUIDTime = 0;
   let UUIDSeed = [];
@@ -4470,97 +4470,158 @@ var COFantasy2 = COFantasy2 || function() {
     return testAttribut(attaquant, cond.attribute, cond.valeur, cond);
   }
 
-  function testCondition(cond, attaquant, cibles, deAttaque, options) {
-    if (cond == 'toujoursVrai') return true;
+  function testNC(perso, cond) {
+    let nc = niveauPerso(perso);
+    switch (cond.comparateur) {
+      case '<':
+        return nc < cond.valeur;
+      case '<=':
+        return nc <= cond.valeur;
+      case '>':
+        return nc > cond.valeur;
+      case '>=':
+        return nc >= cond.valeur;
+    }
+    return true;
+  }
+
+  function conditionDependDesCibles(cond) {
+    if (cond == 'toujoursVrai') return false;
     switch (cond.type) {
       case 'moins':
-        let caracAttr = cond.attribute;
-        let attackerAttr = valCarac(attaquant, caracAttr);
-        let resMoins = true;
-        cibles.forEach(function(target) {
-          if (resMoins) {
-            let targetAttr = valCarac(target, caracAttr);
-            if (cond.moitie) resMoins = targetAttr <= attackerAttr / 2;
-            else resMoins = targetAttr < attackerAttr;
-          }
-        });
-        return resMoins;
-      case 'etat':
-        return (getState(attaquant, cond.etat));
       case 'etatCible':
-        let resEtatCible = true;
-        cibles.forEach(function(target) {
-          if (resEtatCible && !getState(target, cond.etat))
-            resEtatCible = false;
-        });
-        return resEtatCible;
-      case 'attribut':
-        return testConditionAttribut(cond, attaquant);
       case 'attributCible':
+      case 'predicatCible':
+      case 'typeCible':
+      case 'NC':
+      case 'touche':
+        return true;
+    }
+    return false;
+  }
+
+  //options ne sert que si on a un deAttaque
+  // cibles peut être un perso ou un tableau de persos. Quand c'est un tableau, on le filtre par la condition
+  function testCondition(cond, attaquant, cibles, options, deAttaque) {
+    let resTrue = true;
+    let resFalse = false;
+    let filter = false;
+    if (cibles && Array.isArray(cibles)) {
+      resTrue = cibles;
+      resFalse = [];
+      filter = true;
+    }
+    if (cond == 'toujoursVrai') return resTrue;
+    switch (cond.type) {
+      case 'moins':
         {
-          if (cond.valeur === undefined) {
-            let res = cibles.every(function(target) {
-              return attributeAsBool(target, cond.attribute);
+          if (!cibles) return true;
+          let caracAttr = cond.attribute;
+          let attackerAttr = valCarac(attaquant, caracAttr);
+          if (filter) {
+            let res = cibles.filter(function(target) {
+              let targetAttr = valCarac(target, caracAttr);
+              if (cond.moitie) return targetAttr <= attackerAttr / 2;
+              return targetAttr < attackerAttr;
             });
             return res;
           }
-          let res = cibles.every(function(target) {
-            return testAttribut(target, cond.attribute, cond.valeur, cond);
-          });
-          return res;
+          let targetAttr = valCarac(cibles, caracAttr);
+          if (cond.moitie) return targetAttr <= attackerAttr / 2;
+          return targetAttr < attackerAttr;
+        }
+      case 'etat':
+        if (getState(attaquant, cond.etat)) return resTrue;
+        return resFalse;
+      case 'etatCible':
+        {
+          if (!cibles) return true;
+          if (filter) {
+            let res = cibles.filter(function(target) {
+              return getState(target, cond.etat);
+            });
+            return res;
+          }
+          return getState(cibles, cond.etat);
+        }
+      case 'attribut':
+        if (testConditionAttribut(cond, attaquant)) return resTrue;
+        return resFalse;
+      case 'attributCible':
+        {
+          if (!cibles) return true;
+          if (filter) {
+            let res = cibles.filter(function(target) {
+              return testConditionAttribut(cond, target);
+            });
+            return res;
+          }
+          return testConditionAttribut(cond, cibles);
         }
       case 'predicatCible':
         {
-          let res = cibles.every(function(target) {
-            if (cond.valeur === undefined) return predicateAsBool(target, cond.predicat);
-            return predicateAsBool(target, cond.predicat) == cond.valeur;
-          });
-          return res;
+          if (!cibles) return true;
+          if (filter) {
+            let res = cibles.filter(function(target) {
+              if (cond.valeur === undefined) return predicateAsBool(target, cond.predicat);
+              return predicateAsBool(target, cond.predicat) == cond.valeur;
+            });
+            return res;
+          }
+          if (cond.valeur === undefined) return predicateAsBool(cibles, cond.predicat);
+          return predicateAsBool(cibles, cond.predicat) == cond.valeur;
         }
       case 'typeCible':
-        let rest = cibles.every(function(target) {
-          return persoEstDeCategorie(target, cond.race);
-        });
-        return rest;
+        {
+          if (!cibles) return true;
+          if (filter) {
+            let res = cibles.filter(function(target) {
+              return persoEstDeCategorie(target, cond.race);
+            });
+            return res;
+          }
+          return persoEstDeCategorie(cibles, cond.race);
+        }
       case 'NC':
         {
-          let res = cibles.every(function(target) {
-            let nc = niveauPerso(target);
-            switch (cond.comparateur) {
-              case '<':
-                return nc < cond.valeur;
-              case '<=':
-                return nc <= cond.valeur;
-              case '>':
-                return nc > cond.valeur;
-              case '>=':
-                return nc >= cond.valeur;
-            }
-            return true;
-          });
-          return res;
+          if (!cibles) return true;
+          if (filter) {
+            let res = cibles.filter(function(target) {
+              return testNC(target, cond);
+            });
+            return res;
+          }
+          return testNC(cibles, cond);
         }
       case 'deAttaque':
         if (options && options.auto) return false;
         if (deAttaque === undefined) {
-          error("Condition de dé d'attaque non supportée ici", cond);
           return true;
         }
         return deAttaque >= cond.seuil;
       case 'echecCritique':
         if (deAttaque === undefined) {
-          error("Condition de dé d'attaque non supportée ici", cond);
           return true;
         }
         return deAttaque == 1;
       case 'touche':
-        return cibles.every(function(target) {
-          return target.touche;
-        });
+        {
+          if (!cibles) return true;
+          if (filter) {
+            return cibles.filter(function(target) {
+              return target.touche;
+            });
+          }
+          return cibles.touche;
+        }
       case 'critique':
-        return cibles.every(function(target) {
-          return target.critique;
-        });
+        if (!cibles) return true;
+        if (filter) {
+          return cibles.filter(function(target) {
+            return target.critique;
+          });
+        }
+        return cibles.critique;
       case 'premiereAttaque':
         return !attributeAsBool(attaquant, 'attributDeCombat_premiereAttaque');
       default:
@@ -4687,7 +4748,7 @@ var COFantasy2 = COFantasy2 || function() {
         case 'etat':
         case 'attribut':
         case 'premiereAttaque':
-          resCondition = testCondition(ite.condition, attaquant, [], deAttaque);
+          resCondition = testCondition(ite.condition, attaquant, target, options, deAttaque);
           break;
         case 'deAttaque':
           if (options.auto) {
@@ -4698,7 +4759,7 @@ var COFantasy2 = COFantasy2 || function() {
             callIfAllDone(etatParent, callback);
             return true;
           }
-          resCondition = testCondition(ite.condition, attaquant, [], deAttaque);
+          resCondition = testCondition(ite.condition, attaquant, target, options, deAttaque);
           break;
         case 'moins':
         case 'etatCible':
@@ -4711,7 +4772,7 @@ var COFantasy2 = COFantasy2 || function() {
             return true;
           }
           condInTarget = true;
-          resCondition = testCondition(ite.condition, attaquant, [target], deAttaque);
+          resCondition = testCondition(ite.condition, attaquant, target, options, deAttaque);
           break;
         case 'critique':
         case 'touche':
@@ -4726,7 +4787,7 @@ var COFantasy2 = COFantasy2 || function() {
           }
           condInTarget = true;
           phase = 0;
-          resCondition = testCondition(ite.condition, attaquant, [target], deAttaque);
+          resCondition = testCondition(ite.condition, attaquant, target, options, deAttaque);
           break;
         case 'echecCritique':
           if (target === undefined || deAttaque === undefined) {
@@ -4734,7 +4795,7 @@ var COFantasy2 = COFantasy2 || function() {
             return true;
           }
           condInTarget = true;
-          resCondition = testCondition(ite.condition, attaquant, [target], deAttaque);
+          resCondition = testCondition(ite.condition, attaquant, target, options, deAttaque);
           break;
         case 'save':
           if (target === undefined) {
@@ -8071,7 +8132,7 @@ var COFantasy2 = COFantasy2 || function() {
                 }
                 return;
               }
-              if (testCondition(ce.condition, attaquant, [target], attackd20roll, options)) {
+              if (testCondition(ce.condition, attaquant, target, options, attackd20roll)) {
                 let msgEtat;
                 if (ce.etat == 'mort')
                   msgEtat = 'tué' + eForFemale(target);
@@ -9417,14 +9478,21 @@ var COFantasy2 = COFantasy2 || function() {
     }
     //Les conditions qui peuvent empêcher l'attaque
     if (options.conditionAttaque !== undefined) {
-      if (!testCondition(options.conditionAttaque, attaquant, cibles)) {
+      let ciblesValides = testCondition(options.conditionAttaque, attaquant, cibles);
+      if (ciblesValides.length === 0) {
         let msg = "ne peut pas utiliser " + weaponName;
         if (cibles.length == 1) {
           msg += " contre " + nomPerso(cibles[0]);
+          sendPerso(attaquant, msg);
+          return;
+        } else if (conditionDependDesCibles(options.conditionAttaque)) {
+          sendPerso(attaquant, "Aucune cible valide");
+        } else {
+          sendPerso(attaquant, msg);
+          return;
         }
-        sendPerso(attaquant, msg);
-        return;
       }
+      cibles = ciblesValides;
     }
     //dernieresCiblesAttaquees contient en current les cibles attaquées, et en max les cibles sur lesquelles on a fait des ripostes
     let attrCiblesAttaquees = tokenAttribute(attaquant, 'dernieresCiblesAttaquees');
@@ -9710,8 +9778,7 @@ var COFantasy2 = COFantasy2 || function() {
     options.explosion = true;
     cmdOrg.shift(); //On enlève le !cof2-explosion
     iterSelected(selected, function(attaquant) {
-      let cmd = {...cmdOrg
-      };
+      let cmd = [...cmdOrg];
       cmd.unshift(attaquant.token.id);
       cmd.unshift(attaquant.token.id);
       cmd.unshift('!cof2-explosion');
@@ -14488,6 +14555,17 @@ var COFantasy2 = COFantasy2 || function() {
         mana: 2,
         cmd: 'cof2-effet sanctuaire --dureeEnMinutes 1 --select @{selected|token_id}',
       }
+    },
+    'destruction du mal': {
+      profil: 'pretre',
+      action: {
+        nom: "Destruction du mal",
+        type: 'A',
+        mana: 3,
+        combat: true,
+        dm: true,
+        cmd: "!cof2-attaque @{selected|token_id} @{selected|token_id} Destruction du mal --explosion --portee 10 --auto --sortilege --dm SELONRANG(2,2,2,2,3)d4E+@{selected|CHA} --magique --beni --conditionAttaque typeCible mort-vivant-ou-demon",
+      },
     },
     //Voie des soins
     'recuperation mineure': {
@@ -20221,7 +20299,8 @@ var COFantasy2 = COFantasy2 || function() {
     if (perso.race !== undefined) return perso.race;
     let race = ficheAttribute(perso, 'peuple', '');
     if (race === '') race = ficheAttribute(perso, 'creature', '');
-    perso.race = race.trim().toLowerCase();
+    race = race.trim().toLowerCase();
+    perso.race = race;
     return race;
   }
 
@@ -20480,6 +20559,8 @@ var COFantasy2 = COFantasy2 || function() {
         return estMauvais(perso);
       case 'mort-vivant':
         return estMortVivant(perso);
+      case 'mort-vivant-ou-demon':
+        return estMortVivant(perso) || estDemon(perso);
       case 'quadrupede':
         return estQuadrupede(perso);
       default:
