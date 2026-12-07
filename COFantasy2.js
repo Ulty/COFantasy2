@@ -1,4 +1,4 @@
-//Dernière modification : lun. 07 déc. 2026,  05:33
+//Dernière modification : lun. 07 déc. 2026,  06:24
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -10271,7 +10271,8 @@ var COFantasy2 = COFantasy2 || function() {
       if (playerIsGM(playerId)) {
         if (!options.chuchote) options.chuchote = true;
       } else {
-        let character = getObj('character', perso.charId);
+        let character;
+        if (perso) character = getObj('character', perso.charId);
         if (character) {
           if (!options.chuchote)
             options.chuchote = '"' + character.get('name') + '"';
@@ -14636,6 +14637,7 @@ var COFantasy2 = COFantasy2 || function() {
         type: 'L',
         utilitaire: true,
         mana: 3,
+        cmd: "!cof2-delivrance --select @{target|Bénéficiaire|token_id} --portee 0",
       },
     },
     //Voies de prestige /////////////////////////////////////////////////
@@ -33811,6 +33813,82 @@ var COFantasy2 = COFantasy2 || function() {
     sendFramedDisplay(display);
   }
 
+  function commandeDelivrance(cmd, playerId, pageId, options) {
+    let {
+      selected
+    } = getSelected(pageId, options);
+    if (selected.length === 0) {
+      sendPlayer("Pas de token sélectionné pour le délivrance", playerId);
+      return;
+    }
+    const evt = {type: 'Délivrance'};
+    addEvent(evt);
+    if (options.acteur && limiteRessources(options.acteur, options, 'delivrance', "délivrer du mal", evt)) return;
+    iterSelected(selected, function(perso) {
+      if (options.portee !== undefined && options.acteur) {
+        if (distanceCombat(perso.token, options.acteur.token, pageId) > options.portee) {
+          sendPlayer("La cible est trop loin de " + nomPerso(options.acteur), playerId);
+          return;
+        }
+      }
+    let display = startFramedDisplay(playerId, 'Délivrance', options.acteur, {perso2: perso});
+      let act;
+            let printEffet = function(message) {
+        addLineToFramedDisplay(display, nomPerso(perso) + ' ' + message);
+      };
+      let optFin = {
+        print: printEffet,
+        pageId: options.pageId
+      };
+      // D'abord les effets marqués comme prejudiciable
+      const allAttrs = findObjs({
+        _type: 'attribute',
+        _characterid: perso.charId
+      });
+      const mook = estMook(perso);
+      const finLie = '_MOOK_' + perso.token.get('name');
+      allAttrs.forEach(function(attr) {
+        const attrName = attr.get('name');
+        let effetC = attrName;
+        if (mook) {
+          if (!attrName.endsWith(finLie)) return;
+          effetC = attrName.substring(0, attrName.length - finLie.length);
+        }
+        if (!estEffet(effetC)) return;
+        let mEffet = messageOfEffet(effetC);
+        if (!mEffet.prejudiciable) return;
+        act = true;
+        finDEffetPerso(perso, effetC, evt, mEffet, optFin);
+      });
+            //On enlève les états préjudiciables
+      if (getState(perso, 'affaibli')) {
+        act = true;
+        printEffet("retrouve des forces");
+        setState(perso, 'affaibli', false, evt);
+      }
+      if (getState(perso, 'etourdi')) {
+        act = true;
+        printEffet("retrouve ses esprits");
+        setState(perso, 'etourdi', false, evt);
+      }
+      if (getState(perso, 'paralyse')) {
+        act = true;
+        printEffet("peut à nouveau bouger");
+        setState(perso, 'paralyse', false, evt);
+      }
+      if (getState(perso, 'ralenti')) {
+        act = true;
+        printEffet("retrouve une vitesse normale");
+        setState(perso, 'ralenti', false, evt);
+      }
+      if (act) {
+        sendFramedDisplay(display);
+      } else {
+        sendPerso(perso, " est délivré"+eForFemale(perso)+" des effets maléfiques");
+      }
+    });
+  }
+
   // Utilisation des ressources et consommables -------------------------------
 
   const ressourceNomRegExp = new RegExp(/^(repeating_ressources_.*_)res-desc/);
@@ -39600,6 +39678,9 @@ var COFantasy2 = COFantasy2 || function() {
       minArgs: 2,
       acteur: 1,
       boutonExclusif: true,
+    },
+    'delivrance': {
+      fn: commandeDelivrance,
     },
     'disparaitre-dans-son-ombre': {
       fn: commandeDisparaitreDansSonOMbre,
