@@ -1,4 +1,4 @@
-//Dernière modification : lun. 07 déc. 2026,  01:54
+//Dernière modification : lun. 07 déc. 2026,  04:52
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -14627,6 +14627,15 @@ var COFantasy2 = COFantasy2 || function() {
         mana: 2,
         utilitaire: true,
         cmd: "!cof2-jet CHA --titre Augure --difficulte 10 --select @{selected|token_id}",
+      },
+    },
+    'delivrance': {
+      profil: 'pretre',
+      action: {
+        nom: "Délivrance",
+        type: 'L',
+        utilitaire: true,
+        mana: 3,
       },
     },
     //Voies de prestige /////////////////////////////////////////////////

@@ -180,7 +180,7 @@ tr {line-height: 25px;}
             </div>
             <h3 class="text-info" id="commandes">1.2 Les commandes</h3>
             <div class="decalage">
-              <p>La façon la plus simple d'interragir avec le script est de taper des commandes dans le <i>chat</i> de Roll20. Les commandes pour ce script commencent toujours par <code>!cof2-</code> et contiennent tout ce qui est écrit jusqu'à ce qu'on presse sur entrée. Si on utilise une commande du script dans une macro, cela signifie qu'il de faut pas de retour à la ligne. Le premier mot de la ligne est l'action. Il est ensuite suivi d'un ou plusieurs blancs qui sont les arguments de l'action, par exemple, pour <code>!cof2-centrer-sur-token</code>, il n'y aura qu'un argument, le nom du token. Les arguments sont séparés entre eux de 1 ou plusieurs blancs.<p>
+              <p>La façon la plus simple d'interragir avec le script est de taper des commandes dans le <i>chat</i> de Roll20. Les commandes pour ce script commencent toujours par <code>!cof2-</code> et contiennent tout ce qui est écrit jusqu'à ce qu'on presse sur entrée. Si on utilise une commande du script dans une macro, cela signifie qu'il ne faut pas de retour à la ligne. Le premier mot de la ligne est l'action. Il est ensuite suivi d'un ou plusieurs blancs qui sont les arguments de l'action, par exemple, pour <code>!cof2-centrer-sur-token</code>, il n'y aura qu'un argument, le nom du token. Les arguments sont séparés entre eux de 1 ou plusieurs blancs.<p>
               <p>La plupart des actions acceptent aussi des options, qui ont toutes la même forme : elles commencent par <code> --</code> directement suivi (sans blanc) du nom de l'option, puis de ses paramètres séparés par des blancs.</p>
             </div>
             <h3 class="text-info" id="macros_abilities">1.3 Macros, abilities et listes d'actions</h3>
@@ -208,7 +208,7 @@ tr {line-height: 25px;}
               <h4 class="text-secondary">Capacités de PJ</h4>
             <div class="decalage">
               <p>Le script reconnaît les noms de capacités, sans se servir du texte de description. Comme parfois certaines capacités de différentes voies peuvent avoir le même nom, le nom de la voie peut aussi être utilisé. Si vous importez les voies directement depuis le PDF des règles, tout devrait être correctement reconnu.</p>
-              <p>Pour certaines capacités, il faut donner des précisions supplémentaires, comme par exemple le nom du familier, ou bien le choix entre plusieurs effets. Ces précisions sont données en utilisant la zone <code>Paramètres de capacité</code>, sous la decsription des capacités. Indiquer un choix va se faire en utilisant un mot-clé, suivi de <code>:</code>, suivi d'une valeur. Par exemple si un magicien veut que son familier s'appelle Toto, il va indiquer dans les paramètres de la capacité Familier, <code>nom: Toto</code>. Les chapitres sur les Voies plus bas indiquent pour chaque capacité si on peut préciser un paramètre, et quel mot-clé utiliser. La syntaxe utilisée est la même que celle des <a href=#predicats>prédicats</a>.</p>
+              <p>Pour certaines capacités, il faut donner des précisions supplémentaires, comme par exemple le nom du familier, ou bien le choix entre plusieurs effets. Ces précisions sont données en utilisant la zone <code>Paramètres de capacité</code>, sous la description des capacités. Indiquer un choix va se faire en utilisant un mot-clé, suivi de <code>:</code>, suivi d'une valeur. Par exemple si un magicien veut que son familier s'appelle Toto, il va indiquer dans les paramètres de la capacité Familier, <code>nom: Toto</code>. Les chapitres sur les Voies plus bas indiquent pour chaque capacité si on peut préciser un paramètre, et quel mot-clé utiliser. La syntaxe utilisée est la même que celle des <a href=#predicats>prédicats</a>.</p>
               <p>Par ailleurs, les paramètres peuvent aussi servir à customiser des actions des capacités, en passant en argument des options, comme une image à afficher, un son à jouer, ou un côté du token à montrer. Pour ces options, utiliser le mot clé <code>optAction</code>.</p>
             </div>
               <h4 class="text-secondary">Capacités de PNJ</h4>
@@ -263,7 +263,7 @@ tr {line-height: 25px;}
                 Si un personnage essaie de faire une action qui n'est plus possible (une deuxième action limitée, par exemple), le script va afficher un bouton pour le MJ pour autoriser l'action. Si une action ne demande pas d'utiliser le script, mais que vous voulez quand même la signaler su script, utilisez la commande <code>!cof2-action</code>, avec un petit texte explicatif. Par exemple <code>!cof2-action ouvre la porte --typeAction M</code>.
                 </p>
                 <p>Par défaut, les tokens dont ce n'est pas le tour ne peuvent pas être déplacés par les joueurs. La liste des actions qui apparaissent au tour d'un personnage contient une action permettant de bouger ce personnage d'une distance maximale de 10 m (valeur qui peut être changée sur la fiche). Les autres actions affichées dépendent des attaques de la fiche, des capacités cochées sur la fiche, et de la liste d'actions de l'onglet <code>SCRIPT</code>. Cette <a href="#listes_action">liste d'actions personnalisable</a> permet de proposer des actions qui diffèrent des règles normales, ou qui ne sont pas encore gérées par le script.</p>
-                <p>Normalement, le script affiche au joueur une liste d'actions actualisée après chaque action limitée, d'attaque ou de mouvement, mais si le joueur a besoin de réafficher cette liste, il peut selectionner son token, et cliquer sur le bouton <code>A&#x2A67;</code>. Le MJ peut à tout moment faire passer au personnage suivant dans le turn tracker, et le script proposera au joueur de finir son tour quand il n'aura plus d'action à faire. Si vous en avez besoin, vous pouvez aussi lui faire utiliser la commande <code>!cof2-tour-suivant</code>.
+                <p>Normalement, le script affiche au joueur une liste d'actions actualisée après chaque action limitée, d'attaque ou de mouvement, mais si le joueur a besoin de réafficher cette liste, il peut selectionner son token, et cliquer sur le bouton <code>A&#x2A67;</code>. Le MJ peut à tout moment passer au personnage suivant dans le turn tracker, et le script proposera au joueur de finir son tour quand il n'aura plus d'action à faire. Si vous en avez besoin, vous pouvez aussi lui faire utiliser la commande <code>!cof2-tour-suivant</code>.
                 </p>
                 <p>Pour mettre fin à la gestion du temps au tour par tour, le script fournit une macro <code>Fin-combat</code>. Cette macro appelle en interne la commande <code>!cof2-fin-combat</code>.</p>
               </div>
@@ -291,6 +291,7 @@ tr {line-height: 25px;}
               </div>
               <h4 class="text-secondary" id="objets-magiques">Objets magiques</h4>
               <div class="decalage">
+                <img align="right" style="width:35%; max-width:654; margin-left:10px; margin-bottom:10px" src="images/grimoire.png">
                 <p>Pour les grimoires de pouvoir, utiliser le champs <code>equip-props</code> de l'équipement. Il faut mettre en première ligne <code>Grimoire de pouvoir</code>, suivi de <code>profane</code> ou <code>mystique</code>. Mettre ensuite les noms de capacité, à raison d'une capacité par ligne. On peut mettre plusieurs fois une capacité pour pouvoir utiliser le sorts plus d'une fois par jour.</p>
                 <p>Pour les objets de pouvoir qui permettent d'utiliser une action venant d'une capacité, vous pouvez mettre dans les propriétés de l'objet (champ <code>equip-props</code>) un prédicat <code>pouvoir</code> de valeur le nom de la capacité (entre guillemets, si le nom est composé de plusieurs mots). La limite du nombre d'utilisations peut être donnée dans le même champ par un prédicat <code>pouvoirLimiteParJour</code> de valeur le nombre d'utilisations maximum par jour.</p>
                 <p>Pour les armes +<i>n</i>, il suffit de mettre <code>+<i>n</i></code> dans les modificateurs de l'attaque (Par exemple <code>+1</code> pour une arme +1). Pour les armes avec un bonus élémentaire, le script reconnaît les mots-clés suivants dans les modificateurs : <code>deFeu</code>, <code>deFroid</code>, <code>dElectricite</code>, <code>dAcide</code>, ainsi que leurs versions intenses : <code>deFeuIntense</code>, <code>deFroidIntense</code>, <code>dElectriciteIntense</code> et <code>dAcideIntense</code>.
@@ -327,7 +328,7 @@ tr {line-height: 25px;}
                 <p>La commande accepte les arguments suivants:</p>
                 <ul>
                   <li><code>--difficulte <i>i</i></code> la difficulté du test
-                    <li><code>--bonus <i>b</i></code> pour spécifier un bonus numérique <i>bi</i> au jet.</li>
+                    <li><code>--bonus <i>b</i></code> pour spécifier un bonus numérique <i>b</i> au jet.</li>
                     <li><code>--bonusEvolutif <i>b</i></code> pour un bonus évolutif. <i>b</i> peut soit être un nombre, soit un nom de bonus évolutif.</li>
                     <li><code>--bonusPeuple <i>b</i></code> pour un bonus de voie de peuple. <i>b</i> peut soit être un nombre, soit un nom de bonus de peuple.</li>
                     <li><code>--bonusPrestige <i>b</i></code> pour un bonus de voie de prestige. <i>b</i> peut soit être un nombre, soit un nom de bonus de voie de prestige.</li>
@@ -355,7 +356,7 @@ tr {line-height: 25px;}
                     <code>!cof2-attaque @{selected|token_id} @{target|token_id} 1</code>
                   </div>
                 </div>
-                <p>L'attaque tient alors compte de toutes les informations sur la fiche. La plupart d'entres elles sont expliquées dans la <a href="https://stephaned68.github.io/COF2e/">documentation de la fiche</a>, mais celles apparaissant sur la seconde ligne ont une utilité particulière pour le script. Les modificateurs sont constitués d'options sans argument, séparées par une espace et/ou une virgule. Les options sont reprises telles quels comme un argument à l'attaque (voir plus bas pour le liste de ces options). Attention, pour l'instant ne traite correctment les jets (parties entre crochets) et les demandes au joueur (de type <code>?{question?}</code>) que si on passe par une liste d'actions (donc pas directement en faisant <code>#Attaque 1</code> dans le chat). Une troisième ligne peut aussi s'afficher, pour gérer le nombre d'armes de jet, ou pour les armes portées, pour indiquer des <a href=#predicats>prédicats</a> actifs seulement quand on porte l'arme. Il est possible de spécifier une arme batarde (pouvant se porter à une ou deux mains) en renseignant un prédicat <code>batarde</code> de valeur le dé de DM à utiliser quand on porte l'arme à deux mains.</p>
+                <p>L'attaque tient alors compte de toutes les informations sur la fiche. La plupart d'entres elles sont expliquées dans la <a href="https://stephaned68.github.io/COF2e/">documentation de la fiche</a>, mais celles apparaissant sur la seconde ligne ont une utilité particulière pour le script. Les modificateurs sont constitués d'options sans argument, séparées par une espace et/ou une virgule. Les options sont reprises telles quels comme un argument à l'attaque (voir plus bas pour le liste de ces options). Attention, pour l'instant, le script ne traite correctment les jets (parties entre crochets) et les demandes au joueur (de type <code>?{question?}</code>) que si on passe par une liste d'actions (donc pas directement en faisant <code>#Attaque 1</code> dans le chat). Une troisième ligne peut aussi s'afficher, pour gérer le nombre d'armes de jet, ou pour les armes portées, pour indiquer des <a href=#predicats>prédicats</a> actifs seulement quand on porte l'arme. Il est possible de spécifier une arme batarde (pouvant se porter à une ou deux mains) en renseignant un prédicat <code>batarde</code> de valeur le dé de DM à utiliser quand on porte l'arme à deux mains.</p>
                 <img class="img-fluid" src="images/armes.png">
                 <figcaption>Exemple d'attaques.</figcaption>
                 <p> En l'absence de label, on peut spécifier ces informations sous forme d'options d'attaque</p>
@@ -387,7 +388,7 @@ tr {line-height: 25px;}
                   <li><code>--epieu</code> : l'arme est un épieu. À noter que l'arme est aussi considérée comme un épieu si elle contient <code>épieu</code> dans son nom ou <code>epieu</code> dans son champs modificateurs ou prédicats. Cette option augmente de 1 le nombre de dés contre un adversaire sans armure.</li>
                   <li><code>--hache</code> : l'arme est une hache. À noter que l'arme est aussi considérée comme une hache si elle contient <code>hache</code> dans son nom ou dans son champs modificateurs ou prédicats. Cette option permet de passer la RD/hache (pour les sylvaniens, par exemple).</li>
                   <li><code>--marteau</code> : l'arme est un marteau. À noter que l'arme est aussi considérée comme un marteau si elle contient <code>marteau</code> dans son nom ou dans son champs modificateurs ou prédicats.</li>
-                  <li><code>--arcCourt</code> : l'arme est un arc court. À noter que l'arme est aussi considérée comme un marteau si elle contient <code>arc court</code> dans son nom.</li>
+                  <li><code>--arcCourt</code> : l'arme est un arc court. À noter que l'arme est aussi considérée comme un arc court si elle contient <code>arc court</code> dans son nom.</li>
                   <li><code>--auto</code> : l'attaque réussit automatiquement</li>
                   <li><code>--bonusAttaque <i>n</i></code> : ajoute <i>n</i> au jet d'attaque</li>
                   <li><code>--bonusAttaqueCarac <i>carac</i></code> : ajoute la valeur de la caractéristique <i>carac</i> au jet d'attaque. À utiliser à la place de <code>--bonusAttaque</code> pour permettre au script de gérer la règle sur l'application multiple du même bonus de carac.</li>
@@ -548,7 +549,7 @@ tr {line-height: 25px;}
                 <h5>RD critique</h5>
                 <p>Utiliser un <a href=#predicats>prédicat</a> <code>RD_critique</code> avec comme valeur la résistance aux critiques. Se combine avec une éventuelle RD critique fournie par le port d'un casque.</p>
                 <h5>Résistances</h5>
-                <p>Pour les effets qui divisent la dégâts subits d'un type donné, vous pouvez utiliser la case sous <code>RD</code> de la fiche. S'il y a plusieurs résistances, vous pouvez les lister là, en les séparant par des virgules. Le script accepte aussi le type <code>nonMagique</code> pour une résistance à out ce qui n'est pas magique.</p>
+                <p>Pour les effets qui divisent la dégâts subits d'un type donné, vous pouvez utiliser la case sous <code>RD</code> de la fiche. S'il y a plusieurs résistances, vous pouvez les lister là, en les séparant par des virgules. Le script accepte aussi le type <code>nonMagique</code> pour une résistance à tout ce qui n'est pas magique.</p>
                 <!--Il est aussi possible d'octroyer une résistance temporaire, par exemple une potion de résistance au feu pourra être simulée par la commande <code>!cof-set-attribute resistanceA_feu true</code>. Cela ne sera pas visible dans les prédicats, local à un mook, et il faut ensuite effacer l'attribut à la fin de l'effet-->
                 <p>Pour les effets qui divisent par 2 les dégâts ou la durée, utiliser un <a href=#predicats>prédicat</a> <code>diviseEffet_<i>type</i></code>.</p>
                 <p>Pour les effets qui donnent un bonus aux tests pour résister aux effets ou dégâts d'un certain type, utiliser un <a href=#predicats>prédicat</a> <code>bonusSaveContre_<i>type</i></code> de valeur le bonus accordé. Par exemple, un objet qui donnerait +5 à tous les tests pour résister au poison pourrait être encodé par un prédicat <code>bonusSaveContre_poison</code> de valeur <code>5</code>.</p>
@@ -738,7 +739,7 @@ tr {line-height: 25px;}
                       </tr>
                     </tbody>
                   </table>
-                  <p>Pour faciliter la gestion des états, on peut mettre deux macros dans la barre du GM, <code>!cof2-effet ?{État|mort|surpris|assomme|renverse|aveugle|affaibli|etourdi|paralyse|ralenti|immobilise|endormi|apeure|invisible|blessé|encombre} true</code>, et la même avec <code>false</code>. (N'oubliez pas que la commande <code>!cof2-set-macros</code> permet de générer automatiquement les macros utiles au script). Une fois qu'on connaît bien les icônes, on peut directement les changer sur les tokens pour le même effet (et même faire un undo de ces changements si besoin).  </p>
+                  <p>Pour faciliter la gestion des états, on peut mettre deux macros dans la barre du GM, <code>!cof2-effet ?{État|mort|surpris|assomme|renverse|aveugle|affaibli|etourdi|paralyse|ralenti|immobilise|endormi|apeure|invisible|blessé} true</code>, et la même avec <code>false</code>. (N'oubliez pas que la commande <code>!cof2-set-macros</code> permet de générer automatiquement les macros utiles au script). Une fois qu'on connaît bien les icônes, on peut directement les changer sur les tokens pour le même effet (et même faire un undo de ces changements si besoin).  </p>
                   <p>À noter qu'un personnage ayant un <a href=#predicats>prédicat</a> nommé <code>immunite_<i>etat</i></code> ne pourra pas être mis dans l'état <i>etat</i>.</p>
                   <p>Enfin, il est possible de faire réaliser un jet pour se libérer d'un état, en utilisant la commande <code>!cof2-save-state <i>etat</i> <i>carac</i> <i>seuil</i></code>. Il est possible de remplacer <i>seuil</i> par une id de token pour faire faire un test en opposition avec ce token. On peut aussi passer la caractéristique et le seuil en argument à <code>!cof2-set-state</code> pour proposer le jet à chaque fois qu'on affiche les <a href="#actions_du_tour">actions du tour</a> ou qu'on affiche le statut du personnage.</p>
                 </div>
@@ -1139,7 +1140,7 @@ tr {line-height: 25px;}
                 </ol>
                 <h4 class="text-secondary">Voie du mercenaire</h4>
                 <ol>
-                  <li><strong>Pilier de bar :</strong> tous les effets sont pris en charge. Pour résister aux effets de l'alcoll, penser à utiliser le bonus évolutif.</li>
+                  <li><strong>Pilier de bar :</strong> tous les effets sont pris en charge. Pour résister aux effets de l'alcool, penser à utiliser le bonus évolutif.</li>
                   <li><strong>Mort ou vif :</strong> le script propose l'action, mais ne gère pas le cas de la réussite critique. Si cela arrive, il faudra que le MJ rajoute un effet supplémentaire. </li>
                   <li><strong>Combattant aguerri :</strong> il faut choisir la capacité en paramètre en utilisant le prédicat <code>capacite</code>. Le script vérifie le profil de la capacité, mais pas le rang, donc au MJ de surveiller.</li>
                   <li><strong>Constitution héroïque :</strong> le script ajoute un buff sur l'augmentation de caractéristique, et donne un dé bonus aux tests (sans toucher au champ de caractéristique héroïque sur la fiche)</li>
@@ -1195,7 +1196,7 @@ tr {line-height: 25px;}
                 <h4 class="text-secondary">Voie du musicien</h4>
                 <ol>
                   <li><strong>Chant des héros :</strong> le script propose le sort dans la liste d'actions et ajoute un bonus de test évolutif <code>musique</code>.</li>
-                  <li><strong>Chant de réconfort :</strong> le script propose le sort en dehors des combat. Lancer le sort ne fait pas passer le temps, pour l'aisser l'occasion au MJ de faire une récupération rapide à ceux qui le peuvent.</li>
+                  <li><strong>Chant de réconfort :</strong> le script propose le sort en dehors des combat. Lancer le sort ne fait pas passer le temps, pour laisser l'occasion au MJ de faire une récupération rapide à ceux qui le peuvent.</li>
                   <li><strong>Attaque sonore :</strong> le sort apparaît automatiquement dans les actions du tour.</li>
                   <li><strong>Zone de silence :</strong> pour l'instant, le sort met un effet de zone de silence sur tous les personnages dans la zone au départ. L'effet n'est pas encore automatiquement mis à jour si on sort ou rentre dans la zone.</li>
                   <li><strong>Danse irrésistible :</strong> le sort apparaît automatiquement dans les actions du tour.</li>
@@ -1272,7 +1273,7 @@ tr {line-height: 25px;}
                 </ol>
                 <h4 class="text-secondary">Voie du protecteur</h4>
                 <ol>
-                  <li><strong>Baie magique :</strong> une action est proposée en dehors des combats, et les bonus évoltifs sont calculés.</li>
+                  <li><strong>Baie magique :</strong> une action est proposée en dehors des combats, et les bonus évolutifs sont calculés.</li>
                   <li><strong>Forêt vivante :</strong> le script propose une action qui ne va qu'afficher un message et faire baisser la mana. Pour affecter les déplacements et les jets d'un ennemi, utiliser <code>!cof2-effet foretVivanteEnnemie oui</code> en sélectionnant cet ennemi.</li>
                 </ol>
                 <h4 class="text-secondary">Voie des végétaux</h4>
@@ -1365,7 +1366,7 @@ tr {line-height: 25px;}
                   <li><strong>Armes de prédilection :</strong> ajouter en paramètre de la capacité la catégorie d'armes, en uilisant le mot-clé <code>arme</code>.</li>
                   <li><strong>Science du critique :</strong> tout est géré.</li>
                   <li><strong>Spécialisation :</strong> pour l'instant, le script considère que c'est toujours la même arme qui est choisie à chaque rang 5. Si ça intéresse quelqu'un, j'ai un plan pour implémenter le choix d'arme, un jour.</li>
-                  <li><strong>Attaque parfaite :</strong> le script propose l'action. Pour désarmer en attaque parfaite, il faut choisir de désarmer depuis le menu des manoeuvres (dans les options tactique du tour). Si la cible est d'un noveau assez bas, le guerrier n'aura pas le -5 en attaque, et il bénéficiera d'un dé bonus.</li>
+                  <li><strong>Attaque parfaite :</strong> le script propose l'action. Pour désarmer en attaque parfaite, il faut choisir de désarmer depuis le menu des manoeuvres (dans les options tactique du tour). Si la cible est d'un nouveau assez bas, le guerrier n'aura pas le -5 en attaque, et il bénéficiera d'un dé bonus.</li>
                 </ol>
                 <h4 class="text-secondary">Voie de la résistance</h4>
                 <ol>
@@ -1376,7 +1377,7 @@ tr {line-height: 25px;}
                 </ol>
                 <h4 class="text-secondary">Voie du soldat</h4>
                 <ol>
-                  <li><strong>Teigneux :</strong> pour donner la possibilité d'attaquer, le mouvement de l'adversaire doit être contrôlé. C'est normalement toujours le cas pour les personnages contrôllés par les joueurs. Pour le MJ, il faut penser à utiliser les actions de mouvement.</li>
+                  <li><strong>Teigneux :</strong> pour donner la possibilité d'attaquer, le mouvement de l'adversaire doit être contrôlé. C'est normalement toujours le cas pour les personnages contrôlés par les joueurs. Pour le MJ, il faut penser à utiliser les actions de mouvement.</li>
                   <li><strong>Prouesse :</strong> le script devrait proposer de faire la dépense de PV quand le jet est raté mais assez haut.</li>
                   <li><strong>Piqûre de rappel :</strong> le script propose l'attaque en action gratuite, et indique si la cible doit attaquer le guerrier au prochain tour, mais c'est au MJ de veiller à ce que ce soit bien le cas.</li>
                   <li><strong>Force héroïque :</strong> le script ajoute un buff sur l'augmentation de caractéristique, et donne un dé bonus aux tests (sans toucher au champ de caractéristique héroïque sur la fiche)</li>
@@ -1697,7 +1698,7 @@ tr {line-height: 25px;}
                 <p>Le token : Un token est la représentation graphique d'un personnage (PJ ou PNJ) sur la battlemap. Grâce au token on sait à tout moment où se trouve le personnage, s'il subit un sort à effet de zone ou si sa ligne de tir est dégagée par exemple.</p>
                 <p>Le marker : Un marker est forcément attaché à un token. Il représente un "état" qui affecte le personnage (<a href="#etats">liste des états</a>). Il se matérialise par une icône dans le coin en haut à doite du token. Un token peut afficher plusieurs markers au même moment. Ils représentent plusieurs états qui se cumulent pour ce personnage.
                 <p><img class="img-fluid" src="https://imgur.com/7aLlEL3.png" data-href="https://imgur.com/7aLlEL3.png"></p>
-                <p>Dans l'image ci-dessus le token c'est le personnage à la cape bleue qui représente un PJ et le marker c'est le petit escargot qui signifie que ce même PJ est "ralenti". Le script gère les états des PJ et PNJ et il matérialisera leurs états grâce aux markers. Par exemple le MJ va demande un jet de surprise, le script effectue les jets de dés nécessaire et matérialise l'état "surpris" grâce à un marker pour les personnages qui ont raté leur jet de dé. Le script applique automatiquement le malus -5 à la DEF. Au bout d'un tour l'état "surpris" et le marker seront retirés automatiquement par le script. Le MJ peut aussi mettre directement un état à un personnage. Par exemple s'il considère que ses PJs voyagent trop chargés il peut ajouter le marker "encombré" qui lui rappelera que dorénavant les jets de DEX se font sur un d12 et plus sur un d20.</p>
+                <p>Dans l'image ci-dessus le token c'est le personnage à la cape bleue qui représente un PJ et le marker c'est le petit escargot qui signifie que ce même PJ est "ralenti". Le script gère les états des PJ et PNJ et il matérialisera leurs états grâce aux markers. Par exemple le MJ va demande un jet de surprise, le script effectue les jets de dés nécessaire et matérialise l'état "surpris" grâce à un marker pour les personnages qui ont raté leur jet de dé. Le script applique automatiquement le malus -5 à la DEF. Au bout d'un tour l'état "surpris" et le marker seront retirés automatiquement par le script. Le MJ peut aussi mettre directement un état à un personnage.</p>
                 <p>Il existe des markers qui ne représentent pas un état mais ils sont rares. On peut souligner les ronds de couleurs qui permmettent au joueur de retrouver son token plus facilement. De la même manière dans les markers cof il y existent deux marqueurs <code>cof-init...</code> qui permettent de repérer le prochain joueur pendant les combats. Ce n'est pas un état.</p>
               </div>
               <h3 class="text-info" id="Markers_COF">7.2 Récupération des markers dédiés COF</h3>
@@ -1797,7 +1798,7 @@ tr {line-height: 25px;}
                   <li><strong>hausserLeTon</strong> : ajoute +3 RD, +3 attaque et +1d4° DM quand les PV sont en dessous de la moitié.</li>
                   <li><strong>imparable</strong> : les attaques touchent automatiquement sur 15+ et on ajoute +2d4° DM à ces attaques.</li>
                   <li><strong>insensibleALaDouleur</strong> : permet de faire encore une action A ou M après être mis à 0 PV.</li>
-                  <li><strong>instinctDeSurviePNJ</strong> : donne 1 mouvement 1 fois par combat, un bonus de 3 en DEF si les PV passe ouss les niveau x 5 et une possibilité de se sortir des états préjudiciables chaque tour.</li>
+                  <li><strong>instinctDeSurviePNJ</strong> : donne 1 mouvement 1 fois par combat, un bonus de 3 en DEF si les PV passe sous les niveau x 5 et une possibilité de se sortir des états préjudiciables chaque tour.</li>
                   <li><strong>intercepter</strong>: nombre de fois par tour que le personnage peut interpcepter une attaque.</li>
                   <li><strong>intercepterRD</strong>: bonus à la RD quand le personnage intercepte une attaque.</li>
                   <li><strong>mortVivant</strong>: le personnage est mort-vivant, et possède les traits et résistantes communes aux morts-vivants.</li>
@@ -1821,7 +1822,7 @@ tr {line-height: 25px;}
                   <li><strong>imparable</strong> : les attaques touchent automatiquement sur 15+ et on ajoute +2d4° DM à ces attaques.</li>
                   <li><strong>teigne</strong> : donne un dé bonus à l'attaque et +2d4° DM si le personnage a raté la dernière attaque.
                   <li><strong>reduitCouvertureCible</strong>: les attaques à distance réduisent les pénalités de couverture des cibles.</li>
-                  <li><strong>teigneux</strong> : donne la possibilité d'attaquer quand un adversaire quitte le contact. Le mouvement de l'adversaire doit être contrôlé. C'est normalement toujours le cas pour les personnages contrôllés par les joueurs. Pour le MJ, il faut penser à utiliser les actions de mouvement</li>
+                  <li><strong>teigneux</strong> : donne la possibilité d'attaquer quand un adversaire quitte le contact. Le mouvement de l'adversaire doit être contrôlé. C'est normalement toujours le cas pour les personnages contrôlés par les joueurs. Pour le MJ, il faut penser à utiliser les actions de mouvement</li>
                   <li><strong>tempsRecuperationRapide</strong> : le temps nécessaire à une récupération rapide</li>
                   <li><strong>tirIgnoreCibleEngagee</strong>: les attaques à distance igorent les pénalités liées aux cible aux contact avec des alliés.</li>
                   <li><strong>travailDEquipe</strong> : ajoute un dé bonus aux jet de pistage et de vigilance quand on contact du compagnon. Ajoute un dé bonus en attaque au compagnon s'il est au contact du personnage.</li>
