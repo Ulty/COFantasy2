@@ -1,4 +1,4 @@
-//Dernière modification : lun. 07 déc. 2026,  06:50
+//Dernière modification : mar. 08 déc. 2026,  11:10
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -3427,7 +3427,7 @@ var COFantasy2 = COFantasy2 || function() {
     if (stateCOF.milieu == 'naturel') {
       let bonus = predicateAsInt(perso, 'grandPas', 0, 1);
       defense += bonus;
-      explications.push("Milieu naturel => +"+bonus+" en DEF");
+      if (bonus > 0) explications.push("Milieu naturel => +" + bonus + " en DEF");
     }
     return defense;
   }
@@ -3957,36 +3957,6 @@ var COFantasy2 = COFantasy2 || function() {
       attBonus -=
         malusDistance(attaquant, target, target.distance, portee, pageId,
           explications, options.ignoreObstacles || options.sortilege);
-    }
-    let chasseurEmerite =
-      predicateAsBool(attaquant, 'chasseurEmerite') && estAnimal(target);
-    if (chasseurEmerite) {
-      attBonus += 2;
-      let explChasseurEmerite = "hasseur émérite => +2 en Attaque";
-      if (options.displayName) {
-        explChasseurEmerite = nomPerso(attaquant) + ' est un c' + explChasseurEmerite;
-      } else {
-        explChasseurEmerite = 'C' + explChasseurEmerite;
-      }
-      if (!options.pasDeDmg) explChasseurEmerite += " et aux DM";
-      if (options.aoe) explChasseurEmerite += " contre " + nomPerso(target);
-      explications.push(explChasseurEmerite);
-      target.chasseurEmerite = true;
-    }
-    let racesEnnemiJure = predicatesNamed(attaquant, 'ennemiJure');
-    let ennemiJure = racesEnnemiJure.some(function(rej) {
-      return rej.split(',').some(function(race) {
-        race = race.trim();
-        if (race === '') return false;
-        return persoEstDeCategorie(target, race);
-      });
-    });
-    if (ennemiJure) { //TODO
-      let explEnnemiJure = "Attaque sur ennemi juré => ";
-      if (!options.pasDeDmg) explEnnemiJure += " +1d6 aux DM";
-      if (options.aoe) explEnnemiJure += " contre " + nomPerso(target);
-      explications.push(explEnnemiJure);
-      target.ennemiJure = true;
     }
     let bonusContreBouclier = options.bonusContreBouclier || 0;
     if (target.bonusContreBouclier) bonusContreBouclier += target.bonusContreBouclier;
@@ -5193,33 +5163,6 @@ var COFantasy2 = COFantasy2 || function() {
   //Tous les bonus de DM normalement calculés dans bonusAttaqueD (qui dépendent
   // donc de la cible), pour le cas où options.auto
   function bonusDMD(attaquant, target, portee, pageId, evt, explications, options) {
-    let chasseurEmerite =
-      predicateAsBool(attaquant, 'chasseurEmerite') && estAnimal(target);
-    if (chasseurEmerite) {
-      let explChasseurEmerite = "hasseur émérite => +2 aux DM";
-      if (options.displayName) {
-        explChasseurEmerite = nomPerso(attaquant) + ' est un c' + explChasseurEmerite;
-      } else {
-        explChasseurEmerite = 'C' + explChasseurEmerite;
-      }
-      if (options.aoe) explChasseurEmerite += " contre " + nomPerso(target);
-      explications.push(explChasseurEmerite);
-      target.chasseurEmerite = true;
-    }
-    let racesEnnemiJure = predicatesNamed(attaquant, 'ennemiJure');
-    let ennemiJure = racesEnnemiJure.some(function(rej) {
-      return rej.split(',').some(function(race) {
-        race = race.trim();
-        if (race === '') return false;
-        return persoEstDeCategorie(target, race);
-      });
-    });
-    if (ennemiJure) {
-      let explEnnemiJure = "Attaque sur ennemi juré => + 1d6 aux DM";
-      if (options.aoe) explEnnemiJure += " contre " + nomPerso(target);
-      explications.push(explEnnemiJure);
-      target.ennemiJure = true;
-    }
     if (options.tueurDe) {
       options.tueurDe.forEach(function(categorie) {
         if (persoEstDeCategorie(target, categorie)) {
@@ -7706,6 +7649,7 @@ var COFantasy2 = COFantasy2 || function() {
       }
     };
     let surLanceur = true;
+    let racesEnnemiJure = predicatesNamed(attaquant, 'ennemiJure');
     ciblesTouchees.forEach(function(target) {
       //l'évaluation finale des conditions quand on sait si l'attaque a touché.
       evalITE(attaquant, target, attackd20roll, options, 1, evt, explications, options, function() {
@@ -7749,34 +7693,6 @@ var COFantasy2 = COFantasy2 || function() {
           let label = attackLabel || -1;
           let cmdAttaqueGratuite = '!cof2-attaque ' + attaquant.token.id + ' ' + target.token.id + ' ' + label + ' --typeAction G';
           target.messages.push(boutonSimple(cmdAttaqueGratuite, 'Attaque gratuite'));
-        }
-        if (predicateAsBool(attaquant, 'lycanthropeEventre') && attributeAsBool(attaquant, 'lycanthropie')) {
-          let attr = tokenAttribute(attaquant, 'limiteParTour_eventrationReussie');
-          if (attr.length > 0) {
-            let tid = attr[0].get('current');
-            if (tid == target.token.id) {
-              ajouteDesEvolutifs(attaquant, 2, target, 'normal');
-              target.messages.push("Éventration => +2d4° DM");
-            }
-          } else {
-            setTokenAttr(attaquant, 'limiteParTour_eventrationReussie', target.token.id, evt);
-          }
-        }
-        if (predicateAsBool(attaquant, 'massacrerLaPietaille') &&
-          target.token.get('bar1_link') === '' &&
-          taillePerso(target) < 5 &&
-          !attributeAsBool(target, 'monteSur')
-        ) {
-          let tokens = findObjs({
-            _type: 'graphic',
-            _subtype: 'token',
-            _pageid: pageId,
-            represents: target.charId
-          });
-          if (tokens.length > 3) {
-            ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
-            target.messages.push("Massacrer la piétaille => +1d4° DM");
-          }
         }
         if (options.manoeuvre == 'etourdir' && getState(target, 'surpris') && niveauPerso(target) < niveauPerso(attaquant)) {
           let seuil = 10;
@@ -7859,33 +7775,6 @@ var COFantasy2 = COFantasy2 || function() {
             }
           }
         }
-        if (target.chasseurEmerite) {
-          attDMBonus += 2;
-        }
-        if (target.combattreLaCorruption) {
-          attDMBonus += target.combattreLaCorruption;
-        }
-        if (target.attaqueDansLeNoir) {
-          attDMBonus -= target.attaqueDansLeNoir;
-        }
-        if (target.ennemiJure) {
-          ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
-        }
-        if (target.cibleLiberateurDeDorn) {
-          ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
-        }
-        if (target.cibleLiberateurDeKerserac) {
-          ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
-        }
-        if (target.cibleLiberateurDAnathazerin) {
-          ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
-        }
-        if (target.tueurDeGeants || target.tueurDe) {
-          ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
-        }
-        if (target.estAgrippee) {
-          ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
-        }
         if (target.feinte) {
           target.additionalDmg.push({
             type: mainDmgType,
@@ -7894,58 +7783,101 @@ var COFantasy2 = COFantasy2 || function() {
             bonus: options.attaqueFlamboyanteBonus,
           });
         }
-        let targetTaille = taillePerso(target);
-        if (options.tueurDeGrands) {
-          if (targetTaille == 5) {
-            ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
-            target.messages.push("Cible grande => +1d4° DM");
-          } else if (targetTaille > 5) {
-            ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
-            target.messages.push("Cible énorme => +2d4° DM");
+        if (!options.pasDeDmg) {
+          if (predicateAsBool(attaquant, 'lycanthropeEventre') && attributeAsBool(attaquant, 'lycanthropie')) {
+            let attr = tokenAttribute(attaquant, 'limiteParTour_eventrationReussie');
+            if (attr.length > 0) {
+              let tid = attr[0].get('current');
+              if (tid == target.token.id) {
+                ajouteDesEvolutifs(attaquant, 2, target, 'normal');
+                target.messages.push("Éventration => +2d4° DM");
+              }
+            } else {
+              setTokenAttr(attaquant, 'limiteParTour_eventrationReussie', target.token.id, evt);
+            }
           }
-        }
-        if (predicateAsBool(attaquant, 'laissezLeMoi') &&
-          getState(target, 'chef')) {
-          ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
-          target.messages.push("Laissez-le moi ! => +1d4° DM");
-          let saveOpts = {
-            msgPour: " pour garder la tête froide",
-            msgReussite: ', ' + onGenre(target, "il peut attaquer qui il", "elle peut attaquer qui elle") + ' veut',
-            msgRate: ", ne peut attaquer que " + nomPerso(attaquant) + " à son prochain tour",
-            attaquant,
-          };
-          let sav = {
-            carac: 'INT',
-            seuil: 15
-          };
-          let saveId = 'chefLaissezLeMoi' + target.token.id;
-          let expliquer = function(msg) {
-            target.messages.push(msg);
-          };
-          save(sav, target, saveId, expliquer, saveOpts, evt);
-        }
-        //Bonus aux DMs dus au défi samouraï
-        let defiSamouraiAttr = tokenAttribute(attaquant, 'defiSamourai');
-        if (defiSamouraiAttr.length > 0) {
-          defiSamouraiAttr = defiSamouraiAttr[0];
-          let cibleDefi = defiSamouraiAttr.get('max');
-          if (cibleDefi.startsWith(target.token.id)) cibleDefi = true;
-          else {
-            let cibleDefiSep = cibleDefi.indexOf(' ');
-            let cibleDefiName = cibleDefi.substring(cibleDefiSep + 1);
-            if (cibleDefiName == nomPerso(target)) {
-              let cibleDefiId = cibleDefi.substring(0, cibleDefiSep);
-              cibleDefi = persoOfId(cibleDefiId, cibleDefiName, pageId);
-              cibleDefi = cibleDefi === undefined || cibleDefi.id == target.token.id;
-            } else cibleDefi = false;
-          }
-          if (cibleDefi) {
-            let bonusDefi = parseInt(defiSamouraiAttr.get('current'));
-            target.additionalDmg.push({
-              type: mainDmgType,
-              bonus: bonusDefi
+          if (predicateAsBool(attaquant, 'massacrerLaPietaille') &&
+            target.token.get('bar1_link') === '' &&
+            taillePerso(target) < 5 &&
+            !attributeAsBool(target, 'monteSur')
+          ) {
+            let tokens = findObjs({
+              _type: 'graphic',
+              _subtype: 'token',
+              _pageid: pageId,
+              represents: target.charId
             });
-            target.messages.push(attackerTokName + " bénéficie d'un bonus de +" + bonusDefi + " aux DMs contre " + nomPerso(target));
+            if (tokens.length > 3) {
+              ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
+              target.messages.push("Massacrer la piétaille => +1d4° DM");
+            }
+          }
+          if (target.combattreLaCorruption) {
+            attDMBonus += target.combattreLaCorruption;
+          }
+          if (target.attaqueDansLeNoir) {
+            attDMBonus -= target.attaqueDansLeNoir;
+          }
+          if (!options.sortilege) {
+            let ennemiJure = racesEnnemiJure.some(function(rej) {
+              return rej.split(',').some(function(race) {
+                race = race.trim();
+                if (race === '') return false;
+                return persoEstDeCategorie(target, race);
+              });
+            });
+            if (ennemiJure) {
+              let explEnnemiJure = "Attaque sur ennemi juré => +1d4° aux DM";
+              if (estAnimal(target)) explEnnemiJure = "Chasseur émérite => +1d4° aux DM";
+              if (options.aoe) explEnnemiJure += " contre " + nomPerso(target);
+              explications.push(explEnnemiJure);
+              ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
+            }
+          }
+          if (target.cibleLiberateurDeDorn) {
+            ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
+          }
+          if (target.cibleLiberateurDeKerserac) {
+            ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
+          }
+          if (target.cibleLiberateurDAnathazerin) {
+            ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
+          }
+          if (target.tueurDeGeants || target.tueurDe) {
+            ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
+          }
+          if (target.estAgrippee) {
+            ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
+          }
+          let targetTaille = taillePerso(target);
+          if (options.tueurDeGrands) {
+            if (targetTaille == 5) {
+              ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
+              target.messages.push("Cible grande => +1d4° DM");
+            } else if (targetTaille > 5) {
+              ajouteDesEvolutifs(attaquant, 2, target, mainDmgType);
+              target.messages.push("Cible énorme => +2d4° DM");
+            }
+          }
+          if (predicateAsBool(attaquant, 'laissezLeMoi') &&
+            getState(target, 'chef')) {
+            ajouteDesEvolutifs(attaquant, 1, target, mainDmgType);
+            target.messages.push("Laissez-le moi ! => +1d4° DM");
+            let saveOpts = {
+              msgPour: " pour garder la tête froide",
+              msgReussite: ', ' + onGenre(target, "il peut attaquer qui il", "elle peut attaquer qui elle") + ' veut',
+              msgRate: ", ne peut attaquer que " + nomPerso(attaquant) + " à son prochain tour",
+              attaquant,
+            };
+            let sav = {
+              carac: 'INT',
+              seuil: 15
+            };
+            let saveId = 'chefLaissezLeMoi' + target.token.id;
+            let expliquer = function(msg) {
+              target.messages.push(msg);
+            };
+            save(sav, target, saveId, expliquer, saveOpts, evt);
           }
         }
         if (options.attaqueAssuree || options.echecTotal) {
@@ -13009,7 +12941,7 @@ var COFantasy2 = COFantasy2 || function() {
       }
     },
     'grand pas': {
-      grandPas: 'SELONRANG(1,1,1,1,2)',//Pour le bonus en DEF
+      grandPas: 'SELONRANG(1,1,1,1,2)', //Pour le bonus en DEF
       Restriction_grandPas: 'armre_rodeur',
       action: {
         nom: 'Grand pas',
@@ -13055,7 +12987,10 @@ var COFantasy2 = COFantasy2 || function() {
         cmd: "!cof2-attaque  @{selected|token_id} @{target|Cible|token_id} -1 --bonusAttaqueCarac AGI --plus AGI --titre Attaque éclair"
       },
     },
-    'perception heroique traqueur': {
+    'chasseur emerite': {
+      ennemiJure: 'animal, PARAM.ennemiJure',
+    },
+    'perception heroique': {
       PER_heroique: true,
       buffsSurFiche: [{
         nom: 'Perception héroïque',
@@ -20367,6 +20302,7 @@ var COFantasy2 = COFantasy2 || function() {
       case 'pegase':
       case 'pégase':
       case 'pieuvre':
+      case 'poney':
       case 'rhinocéros':
       case 'roc':
       case 'sanglier':
@@ -20489,8 +20425,22 @@ var COFantasy2 = COFantasy2 || function() {
     switch (getRace(perso)) {
       case 'gobelin':
       case 'gobelours':
+      case 'similours':
       case 'hobgobelin':
       case 'wikkawak':
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  function estGoblinoide(perso) {
+    if (predicateAsBool(perso, 'goblinoide')) return true;
+    if (estGobelin(perso)) return true;
+    switch (getRace(perso)) {
+      case 'orc':
+      case 'gnoll':
+      case 'ogre':
         return true;
       default:
         return false;
@@ -20580,6 +20530,9 @@ var COFantasy2 = COFantasy2 || function() {
         return estGeant(perso);
       case 'gobelin':
         return estGobelin(perso);
+      case 'goblinoide':
+      case 'goblinoïde':
+        return estGoblinoide(perso);
       case 'insecte':
         return estInsecte(perso);
       case 'mauvais':
@@ -33837,7 +33790,9 @@ var COFantasy2 = COFantasy2 || function() {
       sendPlayer("Pas de token sélectionné pour le délivrance", playerId);
       return;
     }
-    const evt = {type: 'Délivrance'};
+    const evt = {
+      type: 'Délivrance'
+    };
     addEvent(evt);
     if (options.acteur && limiteRessources(options.acteur, options, 'delivrance', "délivrer du mal", evt)) return;
     iterSelected(selected, function(perso) {
@@ -33847,9 +33802,11 @@ var COFantasy2 = COFantasy2 || function() {
           return;
         }
       }
-    let display = startFramedDisplay(playerId, 'Délivrance', options.acteur, {perso2: perso});
+      let display = startFramedDisplay(playerId, 'Délivrance', options.acteur, {
+        perso2: perso
+      });
       let act;
-            let printEffet = function(message) {
+      let printEffet = function(message) {
         addLineToFramedDisplay(display, nomPerso(perso) + ' ' + message);
       };
       let optFin = {
@@ -33876,7 +33833,7 @@ var COFantasy2 = COFantasy2 || function() {
         act = true;
         finDEffetPerso(perso, effetC, evt, mEffet, optFin);
       });
-            //On enlève les états préjudiciables
+      //On enlève les états préjudiciables
       if (getState(perso, 'affaibli')) {
         act = true;
         printEffet("retrouve des forces");
@@ -33900,7 +33857,7 @@ var COFantasy2 = COFantasy2 || function() {
       if (act) {
         sendFramedDisplay(display);
       } else {
-        sendPerso(perso, " est délivré"+eForFemale(perso)+" des effets maléfiques");
+        sendPerso(perso, " est délivré" + eForFemale(perso) + " des effets maléfiques");
       }
     });
   }
