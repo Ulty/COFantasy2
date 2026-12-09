@@ -1,4 +1,4 @@
-//Dernière modification : mar. 08 déc. 2026,  11:10
+//Dernière modification : mer. 09 déc. 2026,  10:57
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -7739,12 +7739,6 @@ var COFantasy2 = COFantasy2 || function() {
           target.messages.push("Embuscade !");
         }
         if (sournoise) {
-          let limiteSournoisesParTour = predicateAsInt(attaquant, 'sournoisesParTour', 1);
-          let nbSournoises = attributeAsInt(attaquant, 'limiteParTour_sournoises', limiteSournoisesParTour);
-          if (nbSournoises < 1) {
-            explications.push("Plus d'attaque sournoise possible ce tour");
-          } else {
-            setTokenAttr(attaquant, 'limiteParTour_sournoises', nbSournoises - 1, evt);
             if (predicateAsBool(target, 'immuniteAuxSournoises')) {
               target.messages.push(nomPerso(target) + " est immunisé" + eForFemale(target) + " aux attaques sournoises");
             } else {
@@ -7766,6 +7760,10 @@ var COFantasy2 = COFantasy2 || function() {
                 target.messages.push("L'anneau de protection de " + nomPerso(target) + " réduit l'attaque sournoise");
                 divide = 2;
               }
+              if (!options.sournoiseTouteArme && (!weaponStats.arme || !weaponStats.armeLegere)) {
+                divide = divide || 1;
+                divide *= 2;
+              }
               target.additionalDmg.push({
                 type: mainDmgType,
                 nbDe: sournoise,
@@ -7773,7 +7771,6 @@ var COFantasy2 = COFantasy2 || function() {
                 divide,
               });
             }
-          }
         }
         if (target.feinte) {
           target.additionalDmg.push({
@@ -13019,10 +13016,29 @@ var COFantasy2 = COFantasy2 || function() {
       deBonusContreSurpris: true,
       Restriction_deBonusContreSurpris: 'armure_voleur',
     },
+    'attaque sournoise': {
+      attaqueSournoise: 2,
+      plusParVoieDeRang: {
+        predicat: 'attaqueSournoise',
+        profil: 'voleur',
+        rang: 4,
+        def: 2,
+      },
+      action: {
+        nom: "Attaque sournoise",
+        type: 'L',
+        dm: true,
+        cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --sournoise --limiteParTour 1 attaqueSournoise",
+      },
+    },
     //Voie de l'aventurier
     'baratin': {
       bonusTestEvolutif_baratin: true,
       utilisationDeParchemins: true,
+    },
+    'provocation': {
+      //TODO: forcer l'adversaire à attaquer, et s'il attaque donner la possibilité de riposte du voleur
+      //TODO: argument pour soit sournoise, soir +1d4E DM, sachant que si pas arme légère, le bonus  de DM est divisé par 2
     },
     //Voie du déplacement
     'agile': {
@@ -14706,7 +14722,7 @@ var COFantasy2 = COFantasy2 || function() {
         dm: true,
         entrerEnCombet: true,
         type: 'A',
-        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --titre Attaque mortelle --deBonus --sournoise 2',
+        cmd: '!cof2-attaque @{selected|token_id} @{target|token_id} -1 --titre Attaque mortelle --deBonus --sournoise 2 --sournoiseTouteArme',
       },
     },
     // Autres capacités
@@ -30833,8 +30849,6 @@ var COFantasy2 = COFantasy2 || function() {
       champDivers += '\n' + weaponStats.predicats;
     let pred = predicateOfRaw(champDivers);
     //On transfert les prédicats connus dans weaponStats
-    if (pred.legere || (weaponStats.portee === 0 && weaponStats.attNbDices <= 1 && weaponStats.attDice <= 6))
-      weaponStats.armeLegere = true;
     weaponStats.eclaire = toInt(pred.eclaire);
     weaponStats.eclaireFaible = toInt(pred.eclaireFaible);
     if (weaponStats.batarde && weaponStats.deuxMains) {
@@ -30865,6 +30879,8 @@ var COFantasy2 = COFantasy2 || function() {
         weaponStats.arc = true;
       }
     }
+    if (pred.legere || (weaponStats.portee === 0 && weaponStats.attNbDices <= 1 && weaponStats.attDice <= 6) && !weaponStats.marteau && !weaponStats.masse)
+      weaponStats.armeLegere = true;
     if (!weaponStats.epeeCourte) {
       if (weaponStats.options.search(/\b--epeeCourte\b/) >= 0 || weaponStats.modificateurs.search(/\bepeeCourte\b/) >= 0) {
         weaponStats.epeeCourte = true;
@@ -37848,6 +37864,7 @@ var COFantasy2 = COFantasy2 || function() {
       additif: true,
       min: 0,
     },
+    sournoiseTouteArme: boolDefaultOption,
     special: stringDefaultOption,
     succes: stringDefaultOption,
     sucerLeSang: {
