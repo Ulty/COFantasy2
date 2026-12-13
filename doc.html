@@ -399,7 +399,7 @@ tr {line-height: 25px;}
                   <li><code>--armeDeContact</code> : indique que l'arme peut aussi être utilisée au contact, sans dé malus, avec la valeur d'attaque au contact, et en utilisant le bonus de force aux DM. C'est particulièrement utile pour les armes de jet, comme les dagues : on peut alors les mettre comme arme de jet, ce qui permet de compter combien il en reste en main, et de les utiliser aussi au ontact. Il faut bien mettre les bonus de toucher et de DM en version distance sur la fiche.</li>
                   <li><code>--bonusContreBouclier <i>n</i></code> : ajoute <i>n</i> au jet d'attaque si le défenseur porte un bouclier. Utile par exemple pour le fléau d'arme.</li>
                   <li><code>--bonusContreArmure <i>n</i></code> : ajoute <i>n</i> au jet d'attaque si le défenseur porte une armure.</li>
-                  <li><code>--psave <i>carac seuil</i></code> : jet de <i>carac</i>, si le jet est supérieur à <i>seuil</i>, les dégâts sont divisés par 2. <i>carac</i> est l'abbréviation de caractéristiques de 3 lettres standard (FOR, DEX, ...). Il est possible de prendre la meilleure de 2 caractéristiques pour le save&nbsp;: pour cela indiquer les 2 caractéristiques collées (donc 6 caractères, par exemple FORDEX, pour le meilleur de FOR et de DEX). Le script choisira automatiquement la caractéristique qui donne les meilleures chances de réussite (en tenant compte de la difficulté et des caractéristiques supérieures).</li> Enfin on peut encore ajouter un ou des arguments optionnels. Si vous avez besoin de plus d'un argument optionnel, séparez-les par <code> +</code>:
+                  <li><code>--psave <i>carac seuil</i></code> : jet de <i>carac</i>, si le jet est supérieur à <i>seuil</i>, les dégâts sont divisés par 2. <i>carac</i> est l'abbréviation de caractéristiques de 3 lettres standard (FOR, AGI, ...). Il est possible de prendre la meilleure de 2 caractéristiques pour le save&nbsp;: pour cela indiquer les 2 caractéristiques collées (donc 6 caractères, par exemple FORAGI, pour le meilleur de FOR et de AGI). Le script choisira automatiquement la caractéristique qui donne les meilleures chances de réussite (en tenant compte de la difficulté et des caractéristiques supérieures).</li> Enfin on peut encore ajouter un ou des arguments optionnels. Si vous avez besoin de plus d'un argument optionnel, séparez-les par <code> +</code>:
                   <ul>
                     <li> Si on souhaite que le jet ne permette de réduire qu'une partie des dommages (la dernière ajoutée avec <code>--plus</code>), on peut ajouter <code>local</code>. La syntaxe complète est alors <code>--psave <i>carac seuil</i> local</code>.</li>
                     <li> Si on souhaite indiquer une difficulté alternative pour les cibles au contact, ajouter <code>contact <i>n</i></code>, où <i>n</i> est la difficulté en question.</li>
@@ -428,7 +428,7 @@ tr {line-height: 25px;}
                       <li><code>etatCible</code> <i>e</i> : vrai si l'état <i>e</i> est actif sur toutes la cible. Cet état peut être un des états définis plus bas, ou un attribut quelconque.</li>
                       <li><code>attributCible</code> <i>attr</i> <i>val</i>: vrai si la cible possède un attribut <i>attr</i>, de valeur <i>val</i>, aux majuscules près. On peut optionnellement préciser qu'il s'agit d'un attribut par token en rajoutant le mot clé <code>local</code>, ou encore qu'il sagit d'un attribut de la fiche, avec éventuellement sa valeur par défaut, en ajoutant le mot clé <code>fiche <i>defaut</i></code>.</li>
                       <li><code>predicatCible</code> <i>predicat</i>: vrai si la cible possède un prédicat <i>predicat</i>. On peut aussi spécifier une valeur auquel le prédicat doit être égal.</li>
-                      <li><code>typeCible</code> <i>type</i>: vrai si la cible est du type spécifié. Les types reconnus sont <code>animal</code>, <code>démon</code>, <code>dragon</code>, <code>fée</code>, <code>insecte</code>, <code>mauvais</code>, <code>mort-vivant</code>, <code>mort-vivant-ou-demon</code>, <code>géant</code>, <code>gobelin</code>, <code>gobelinoïde</code>, et si le type n'est pas reconnu, va chercher si la race ou un prédicat correspondant.</li>
+                      <li><code>typeCible</code> <i>type</i>: vrai si la cible est du type spécifié. Les types reconnus sont <code>animal</code>, <code>démon</code>, <code>dragon</code>, <code>fée</code>, <code>insecte</code>, <code>mauvais</code>, <code>mort-vivant</code>, <code>mort-vivant-ou-demon</code>, <code>géant</code>, <code>gobelin</code>, <code>gobelinoïde</code>, et si le type n'est pas reconnu, va chercher si la race ou un prédicat correspondent.</li>
                       <li><code>deAttaque</code> <i>n</i> : vrai si le jet de dé d'attaque est supérieur ou égal à <i>n</i>.</li>
                       <li><code>touche</code> : vrai si l'attaque touche.</li>
                       <li><code>critique</code> : vrai si l'attaque est un critique.</li>
@@ -746,7 +746,7 @@ tr {line-height: 25px;}
                 <!--
                 <h4 class="text-secondary">Conditions hostiles et extrêmes</h4>
                 <div class="decalage">
-                <p>Pour des conditions hostiles, faire <code>!cof2-effet conditionsHostiles oui</code> en sélectionnant les personnages concernés. Pour des conditions extrêmes, <code>!cof2-effet conditionsHostiles 5</code>. À noter que le script permet de passer en argument n'importe quel nombre, qui sera appliqué en malus à la DEX, FOR, DEF et attaque.</p>
+                <p>Pour des conditions hostiles, faire <code>!cof2-effet conditionsHostiles oui</code> en sélectionnant les personnages concernés. Pour des conditions extrêmes, <code>!cof2-effet conditionsHostiles 5</code>. À noter que le script permet de passer en argument n'importe quel nombre, qui sera appliqué en malus à la AGI, FOR, DEF et attaque.</p>
                 </div>
                 -->
                 <h4 class="text-secondary">Autres bufs et debufs</h4>
@@ -1689,9 +1689,16 @@ tr {line-height: 25px;}
               <div class="decalage">
                 <p>Les capacités suivantes sont reconnues : </p>
                 <ul>
-                  <li><strong>Sans esprit</strong></li>
+                  <li><strong>Camouflage :</strong> dans le bestiaire, ça recouvre beaucoup de choses, il faut donc préciser les effets par des prédicats dans les paramètres de la capacité :
+                    <ul>
+                      <li><code>embuscade</code> pour proposer un test de surprise</li>
+                      <li><code>dm</code> nombre de dés évolutifs contre un adversaire surpris</li>
+                      <li><code>deBonus</code> pour ajouter un dé bonus en attaque contre un adversaire surpris</li>
+                      <li><code>discretion</code> pour le bonus aux tests de discrétion</li>
+                    </ul></li>
                   <li><strong>Monture</strong></li>
                   <li><strong>Putréfaction</strong></li>
+                  <li><strong>Sans esprit</strong></li>
                 </ul>
               </div>
               <h2 class="text-primary" id="Markers_personnalisés">7. Markers Personnalisés</h2>

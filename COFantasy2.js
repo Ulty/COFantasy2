@@ -1,4 +1,4 @@
-//Dernière modification : dim. 13 déc. 2026,  03:36
+//Dernière modification : dim. 13 déc. 2026,  04:34
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -9693,7 +9693,7 @@ var COFantasy2 = COFantasy2 || function() {
         },
         save: {
           carac: 'FOR',
-          carac2: 'DEX',
+          carac2: 'AGI',
           seuil: 10 + valCarac(attaquant, 'FOR'),
           immuniseSiPlusGrandQue: taillePerso(attaquant, 4),
           msgPour: " pour ne pas tomber",
@@ -13091,6 +13091,12 @@ var COFantasy2 = COFantasy2 || function() {
     'provocation': {
       //TODO: forcer l'adversaire à attaquer, et s'il attaque donner la possibilité de riposte du voleur
       //TODO: argument pour soit sournoise, soir +1d4E DM, sachant que si pas arme légère, le bonus  de DM est divisé par 2
+      action: {
+        nom: 'Provocation',
+        utilitaire: true,
+        type: 'L',
+        cmd: "!cof2-test-opppose @{selected|token_id} CHA @{target|Cible|token_id} INT --titre Provocation --portee 10 --effet provocation 1 --valeur @{selected|token_id} --select @{target|Cible|token_id}",
+      },
     },
     //Voie du déplacement
     'agile': {
@@ -21425,16 +21431,9 @@ var COFantasy2 = COFantasy2 || function() {
   }
 
   function commandeLumiere(cmd, playerId, pageId, options, cible) {
-    if (options.portee !== undefined) {
-      if (!options.acteur) {
-        sendPlayer("Impossible de calculer la portée, il manque la source de la lumière", playerId);
-        return;
-      }
-      let dist = distanceCombat(options.acteur.token, cible.token);
-      if (dist > options.portee) {
-        sendPerso(options.acteur, " est trop loin de " + nomPerso(cible));
-        return;
-      }
+    if (horsDePortee(options.acteur, cible, pageId, options)) {
+      sendPerso(options.acteur, " est trop loin de " + nomPerso(cible));
+      return;
     }
     const radius = parseInt(cmd[2]);
     if (isNaN(radius) || radius <= 0) {
@@ -22423,20 +22422,20 @@ var COFantasy2 = COFantasy2 || function() {
       visible: true
     },
     optionTactiqueDefenseTotale: {
+      dureeEnTours: true,
       activation: "se consacre entièrement à sa défense",
       actif: "ne fait que se défendre",
       fin: "",
-      dureeEnTours: true,
       visible: true
     },
     nueeDInsectes: {
+      dureeEnTours: true,
       activation: "est attaqué par une nuée d'insectes",
       activationF: "est attaquée par une nuée d'insectes",
       actif: "est entouré d'une nuée d'insectes",
       actifF: "est entourée d'une nuée d'insectes",
       fin: "est enfin débarassé des insectes",
       finF: "est enfin débarassée des insectes",
-      dureeEnTours: true,
       parTourFun: parTourNueeDInsectes,
       msgSave: "se débarasser des insectes",
       prejudiciable: true,
@@ -22444,11 +22443,19 @@ var COFantasy2 = COFantasy2 || function() {
       visible: true
     },
     paradeCroiseeDoublee: {
+      dureeEnTours: true,
       activation: "renonce à toute attaque de la main secondaire",
       actif: "utilise son arme secondaire pour se défendre",
       fin: '',
-      dureeEnTours: true,
       visible: false,
+    },
+    provocation: {
+      //Valeur : l'id du token qui a fait la provocation
+      dureeEnTours: true,
+      activation: "ne peut pas laisser passer cette provocation",
+      actif: "doit attaquer celui qui l'a provoqué",
+      actifF: "doit attaquer celui qui l'a provoquée",
+      fin: '',
     },
     putrefaction: {
       dureeEnTours: true,
@@ -24017,12 +24024,9 @@ var COFantasy2 = COFantasy2 || function() {
     let cibles = [];
     iterSelected(selected, function(perso) {
       if (options.nombreMaximumDeCibles && cibles.length >= options.nombreMaximumDeCibles) return;
-      if (options.portee !== undefined) {
-        let dist = distanceCombat(lanceur.token, perso.token);
-        if (dist > options.portee) {
-          sendPerso(perso, " est trop loin de " + nomPerso(perso));
-          return;
-        }
+      if (horsDePortee(lanceur, perso, pageId, options)) {
+        sendPerso(perso, " est trop loin de " + nomPerso(perso));
+        return;
       }
       if (activer && valeur === true) {
         if (effetActif(perso, effet, mEffet)) {
@@ -24375,6 +24379,11 @@ var COFantasy2 = COFantasy2 || function() {
     let det = vec.x * seg.y - vec.y * seg.x;
     //Et on divise par la longueur du segment
     return Math.abs(det) / Math.sqrt(dseg);
+  }
+
+  function horsDePortee(acteur, cible, pageId, options) {
+    if (!acteur || options.portee === undefined) return false;
+    return distanceCombat(acteur.token, cible.token, pageId) > options.portee;
   }
 
   //options peut avoir les champs:
@@ -28399,6 +28408,10 @@ var COFantasy2 = COFantasy2 || function() {
       sendPlayer("Le troisième argument de !cof2-test-oppose n'est pas un token valide", playerId);
       return;
     }
+    if (horsDePortee(perso1, perso2, pageId, options)) {
+      sendPerso(perso1, " est trop loin de " + nomPerso(perso2) + " pour cette action");
+      return;
+    }
     let c2;
     if (cmd.length > 4) {
       c2 = parseCarac(cmd[4]);
@@ -30553,11 +30566,9 @@ var COFantasy2 = COFantasy2 || function() {
     let cibles = [];
     let combat = stateCOF.combat;
     iterSelected(selected, function(cible) {
-      if (acteur && options.portee !== undefined) {
-        if (distanceCombat(acteur.token, cible.token, pageId) > options.portee) {
-          envoyer(cible, "est trop loin pour ça.");
-          return;
-        }
+      if (horsDePortee(acteur, cible, pageId, options)) {
+        envoyer(cible, "est trop loin pour ça.");
+        return;
       }
       cibles.push(cible);
       if (!acteur) {
@@ -33635,17 +33646,14 @@ var COFantasy2 = COFantasy2 || function() {
       }
       let sujet = onGenre(cible, 'il', 'elle');
       let Sujet = onGenre(cible, 'Il', 'Elle');
-      if (options.portee !== undefined) {
-        let distance = distanceCombat(soigneur.token, cible.token, pageId);
-        if (distance > options.portee) {
-          if (display)
-            addLineToFramedDisplay(display, "<b>" + nomPerso(cible) + "</b> : trop loin pour le soin.");
-          else
-            sendPerso(soigneur,
-              "est trop loin de " + nomPerso(cible) + " pour le soigner.", true);
-          finSoin();
-          return;
-        }
+      if (horsDePortee(soigneur, cible, pageId, options)) {
+        if (display)
+          addLineToFramedDisplay(display, "<b>" + nomPerso(cible) + "</b> : trop loin pour le soin.");
+        else
+          sendPerso(soigneur,
+            "est trop loin de " + nomPerso(cible) + " pour le soigner.", true);
+        finSoin();
+        return;
       }
       let deSoins = parseDice(exprSoins, cible);
       deSoins.type = 'magique';
@@ -33868,11 +33876,9 @@ var COFantasy2 = COFantasy2 || function() {
     addEvent(evt);
     if (options.acteur && limiteRessources(options.acteur, options, 'delivrance', "délivrer du mal", evt)) return;
     iterSelected(selected, function(perso) {
-      if (options.portee !== undefined && options.acteur) {
-        if (distanceCombat(perso.token, options.acteur.token, pageId) > options.portee) {
-          sendPlayer("La cible est trop loin de " + nomPerso(options.acteur), playerId);
-          return;
-        }
+      if (horsDePortee(options.acteur, perso, pageId, options)) {
+        sendPlayer("La cible est trop loin de " + nomPerso(options.acteur), playerId);
+        return;
       }
       let display = startFramedDisplay(playerId, 'Délivrance', options.acteur, {
         perso2: perso
@@ -34965,11 +34971,9 @@ var COFantasy2 = COFantasy2 || function() {
     };
     let allies = new Set();
     if (options.acteur) {
-      if (options.portee !== undefined) {
-        if (distanceCombat(cible.token, options.acteur.token, pageId, optDist) > options.portee) {
-          sendPlayer("La cible est trop loin de " + nomPerso(options.acteur), playerId);
-          return;
-        }
+      if (horsDePortee(options.acteur, cible, pageId, options)) {
+        sendPlayer("La cible est trop loin de " + nomPerso(options.acteur), playerId);
+        return;
       }
       if (limiteRessources(options.acteur, options, 'prisonVegetale', "faire pousser la végétation", evt)) return;
       allies = alliesParPerso[options.acteur.charId];
@@ -39639,7 +39643,7 @@ var COFantasy2 = COFantasy2 || function() {
     }
   }
 
- //Appelé pour les changements, destructions et créations
+  //Appelé pour les changements, destructions et créations
   function textChanged(t) {
     let pageId = t.get('pageid');
     delete milieuDePage[pageId];
