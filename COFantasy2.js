@@ -1,4 +1,4 @@
-//Dernière modification : dim. 13 déc. 2026,  04:34
+//Dernière modification : dim. 13 déc. 2026,  05:16
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -14784,15 +14784,29 @@ var COFantasy2 = COFantasy2 || function() {
       },
     },
     // Autres capacités
-    'sans esprit': {
-      sansEsprit: true,
-    },
+  'camouflage': {
+    //Plein d'effets : Phasme géant, comme un embuscade et +10 discrétion (NC 4)
+    //                 Arachnoïde: +10 aux tests de camouflage (discrétion ?, NC 3), et embuscade sans dm
+    //                 Bête du chaos, comme embuscade, mais pas de bonus de dicrétion
+    //
+      embuscade: 'PARAM.embuscade', //propose le bouton de surprise quand le perso rentre en combat
+      dmContreSurpris: 'PARAM.dm', //nombre de dés évolutifs
+      deBonusContreSurpris: 'PARAM.deBonus', //1 si on a un dé bonus en attaque contre les surpris
+      bonusTest_discretion: 'PARAM.discretion',
+  },
+  'creuser': {},
     'monture': {
       monture: true,
     },
     'putrefaction': {
       putrefaction: true,
     },
+    'sans esprit': {
+      sansEsprit: true,
+    },
+  'sens des vibrations': {
+    immunite_aveugle: true,
+  },
     //Les voies venant de capacités PJ
     "voie du musicien": {
       bonusTestEvolutif_musique: true,
