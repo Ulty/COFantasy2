@@ -1,4 +1,4 @@
-//Dernière modification : mer. 09 déc. 2026,  10:57
+//Dernière modification : dim. 13 déc. 2026,  03:36
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -1008,7 +1008,7 @@ var COFantasy2 = COFantasy2 || function() {
   // - afterDisplay : données à afficher après un display
   // - version : la version du script en cours, pour détecter qu'on change de version
   // - attenteDepenseDR : map de token id en attente de dépense de DR après un repos.
-  // - milieu : peut être non défini, et sinon artificiel ou naturel
+  // - milieu : milieu par défautm peut être artificiel ou naturel
 
   function commandeCleanGlobalState(cmd, playerId, pageId, options) {
     stateCOF = stateCOF || state.COFantasy;
@@ -1447,25 +1447,75 @@ var COFantasy2 = COFantasy2 || function() {
     handout.forEach(parseHandout);
   }
 
+  const milieuDePage = {};
+
+  //L'argument peut être soit une pageId, soit un perso
+  function getMilieu(pageId) {
+    if (!pageId) return stateCOF.milieu;
+    let token = pageId.token;
+    if (token) pageId = token.get('pageid');
+    if (!pageId) return stateCOF.milieu;
+    let milieu = milieuDePage[pageId];
+    if (milieu !== undefined) return milieu;
+    milieu = false;
+    let texts = findObjs({
+      _type: 'text',
+      pageid: pageId,
+      layer: 'objects',
+    });
+    texts.some(function(t) {
+      let text = t.get('text');
+      if (!text.startsWith('milieu')) return false;
+      let p = predicateOfRaw(text);
+      if (p.milieu == 'naturel' || p.milieu == 'artificiel') {
+        milieu = p.milieu;
+        return true;
+      }
+      return false;
+    });
+    milieuDePage[pageId] = milieu;
+    return milieu || stateCOF.milieu;
+  }
+
   //Met le milieu par défaut (artifiel, naturel)
   function commandeMilieu(cmd, playerId, pageId, options) {
     if (cmd.length < 2) {
-      delete stateCOF.milieu;
-      sendPlayer("Plus de milieu défini", playerId);
+      let msg = '';
+      if (stateCOF.milieu) {
+        delete stateCOF.milieu;
+        msg = "Plus de milieu par défaut défini. ";
+      }
+      let milieu = getMilieu(pageId);
+      if (milieu) msg += "Sur la page actuelle, le milieu est " + milieu;
+      else if (!msg) msg = "Pas de milieu défini.";
+      sendPlayer(msg, playerId);
       return;
     }
     switch (cmd[1].toLowerCase().trim()) {
       case 'naturel':
-        stateCOF.milieu = 'naturel';
-        sendPlayer("Les joueurs sont maintenant en milieu naturel", playerId);
-        return;
+        {
+          stateCOF.milieu = 'naturel';
+          let milieu = getMilieu(pageId);
+          if (milieu == 'naturel')
+            sendPlayer("Les joueurs sont maintenant en milieu naturel", playerId);
+          else
+            sendPlayer("Le milieu par défaut est naturel, mais sur la page actuelle, il est " + milieu + " car le texte sur la page a la priorité", playerId);
+          return;
+        }
       case 'artificiel':
-        stateCOF.milieu = 'artificiel';
-        sendPlayer("Les joueurs sont maintenant en milieu artificiel", playerId);
-        return;
+        {
+          stateCOF.milieu = 'artificiel';
+          let milieu = getMilieu(pageId);
+          if (milieu == 'artificiel')
+            sendPlayer("Les joueurs sont maintenant en milieu artificiel", playerId);
+          else
+            sendPlayer("Le milieu par défaut est artificiel, mais sur la page actuelle, il est " + milieu + " car le texte sur la page a la priorité", playerId);
+          return;
+        }
     }
-    if (!stateCOF.milieu) sendPlayer("Le milieu actuel n'est pas défini", playerId);
-    else sendPlayer("Les joueurs sont actuellement en milieu " + stateCOF.milieu, playerId);
+    let milieu = getMilieu(pageId);
+    if (!milieu) sendPlayer("Le milieu actuel n'est pas défini", playerId);
+    else sendPlayer("Les joueurs sont actuellement en milieu " + milieu, playerId);
   }
 
   function updateVersion(version) {
@@ -2401,7 +2451,8 @@ var COFantasy2 = COFantasy2 || function() {
     let recup;
     if (options.max) {
       let gain = de + bonus;
-      if ((options.milieuNaturel || stateCOF.milieu == 'naturel') && predicateAsBool(perso, 'bonusRecuperationMilieuNaturel')) {
+      if (predicateAsBool(perso, 'bonusRecuperationMilieuNaturel') &&
+        (options.milieuNaturel || getMilieu(perso) == 'naturel')) {
         let deArgs = {
           dice: deEvolutif(perso),
           bonus: gain,
@@ -2705,9 +2756,10 @@ var COFantasy2 = COFantasy2 || function() {
     const evt = evtAvecRedo('Recuperation', args);
     if (stateCOF.combat) sortirDuCombat(evt);
     let titreMJ = "Récupération " + typeRecuperation;
-    if (stateCOF.milieu) {
+    let milieu = getMilieu(pageId);
+    if (milieu) {
       titreMJ += " en milieu ";
-      titreMJ += boutonSimple('!cof2-milieu ?{milieu|artificiel|naturel|indéterminé,&#32;}', stateCOF.milieu);
+      titreMJ += boutonSimple('!cof2-milieu ?{milieu|artificiel|naturel|indéterminé,&#32;}', milieu);
     }
     let displayMJ = startFramedDisplay(playerId, titreMJ, undefined, {
       chuchote: 'GM'
@@ -2812,7 +2864,7 @@ var COFantasy2 = COFantasy2 || function() {
           stateCOF.attenteDepenseDR = stateCOF.attenteDepenseDR || {};
           stateCOF.attenteDepenseDR[perso.token.id] = complete ? 'max' : 'jet';
           let cmd = "!cof2-depenser-dr " + perso.token.id;
-          if (predicateAsBool(perso, 'bonusRecuperationMilieuNaturel') && !stateCOF.milieu) {
+          if (predicateAsBool(perso, 'bonusRecuperationMilieuNaturel') && !getMilieu(perso)) {
             let de = ficheAttributeAsInt(perso, 'drecup', 6);
             let niveau = niveauPerso(perso);
             let gain = de + Math.floor(niveau / 2);
@@ -3424,7 +3476,7 @@ var COFantasy2 = COFantasy2 || function() {
       defense += 2;
       explications.push("Bâton de druide => +2 en DEF");
     }
-    if (stateCOF.milieu == 'naturel') {
+    if (getMilieu(perso) == 'naturel') {
       let bonus = predicateAsInt(perso, 'grandPas', 0, 1);
       defense += bonus;
       if (bonus > 0) explications.push("Milieu naturel => +" + bonus + " en DEF");
@@ -7739,38 +7791,38 @@ var COFantasy2 = COFantasy2 || function() {
           target.messages.push("Embuscade !");
         }
         if (sournoise) {
-            if (predicateAsBool(target, 'immuniteAuxSournoises')) {
-              target.messages.push(nomPerso(target) + " est immunisé" + eForFemale(target) + " aux attaques sournoises");
+          if (predicateAsBool(target, 'immuniteAuxSournoises')) {
+            target.messages.push(nomPerso(target) + " est immunisé" + eForFemale(target) + " aux attaques sournoises");
+          } else {
+            let valueSournoise = sournoise + 'd' + deEvolutif(attaquant);
+            if (options.ouvertureMortelle) {
+              target.messages.push("Ouverture mortelle => + 2 x " + valueSournoise + " DM");
+              sournoise = sournoise * 2;
             } else {
-              let valueSournoise = sournoise + 'd' + deEvolutif(attaquant);
-              if (options.ouvertureMortelle) {
-                target.messages.push("Ouverture mortelle => + 2 x " + valueSournoise + " DM");
-                sournoise = sournoise * 2;
-              } else {
-                target.messages.push("Attaque sournoise => +" + valueSournoise + " DM");
-              }
-              let divide;
-              if (predicateAsBool(target, 'armureProtection') && ficheAttributeAsBool(target, 'defarmureon', false)) {
-                target.messages.push("L'armure de protection de " + nomPerso(target) + " réduit l'attaque sournoise");
-                divide = 2;
-              } else if (predicateAsBool(target, 'bouclierProtection') && ficheAttributeAsBool(target, 'bouclier_eqp', false)) {
-                target.messages.push("Le bouclier de protection de " + nomPerso(target) + " réduit l'attaque sournoise");
-                divide = 2;
-              } else if (predicateAsBool(target, 'anneauProtection')) {
-                target.messages.push("L'anneau de protection de " + nomPerso(target) + " réduit l'attaque sournoise");
-                divide = 2;
-              }
-              if (!options.sournoiseTouteArme && (!weaponStats.arme || !weaponStats.armeLegere)) {
-                divide = divide || 1;
-                divide *= 2;
-              }
-              target.additionalDmg.push({
-                type: mainDmgType,
-                nbDe: sournoise,
-                dice: deEvolutif(attaquant),
-                divide,
-              });
+              target.messages.push("Attaque sournoise => +" + valueSournoise + " DM");
             }
+            let divide;
+            if (predicateAsBool(target, 'armureProtection') && ficheAttributeAsBool(target, 'defarmureon', false)) {
+              target.messages.push("L'armure de protection de " + nomPerso(target) + " réduit l'attaque sournoise");
+              divide = 2;
+            } else if (predicateAsBool(target, 'bouclierProtection') && ficheAttributeAsBool(target, 'bouclier_eqp', false)) {
+              target.messages.push("Le bouclier de protection de " + nomPerso(target) + " réduit l'attaque sournoise");
+              divide = 2;
+            } else if (predicateAsBool(target, 'anneauProtection')) {
+              target.messages.push("L'anneau de protection de " + nomPerso(target) + " réduit l'attaque sournoise");
+              divide = 2;
+            }
+            if (!options.sournoiseTouteArme && (!weaponStats.arme || !weaponStats.armeLegere)) {
+              divide = divide || 1;
+              divide *= 2;
+            }
+            target.additionalDmg.push({
+              type: mainDmgType,
+              nbDe: sournoise,
+              dice: deEvolutif(attaquant),
+              divide,
+            });
+          }
         }
         if (target.feinte) {
           target.additionalDmg.push({
@@ -15753,7 +15805,8 @@ var COFantasy2 = COFantasy2 || function() {
     }
     switch (restriction) {
       case 'milieuNaturel':
-        return stateCOF.milieu && stateCOF.milieu != 'naturel';
+        let milieu = getMilieu(perso);
+        return milieu && milieu != 'naturel';
     }
     return false;
   }
@@ -17551,7 +17604,10 @@ var COFantasy2 = COFantasy2 || function() {
       if (action.debutOuFinDuTour && !aucuneActionRealiseeCeTour(perso) && typeActionPossible(perso, 'M'))
         return ligne;
     }
-    if (action.milieu && stateCOF.milieu && action.milieu != stateCOF.milieu) return ligne;
+    if (action.milieu) {
+      let milieu = getMilieu(perso);
+      if (milieu && action.milieu != milieu) return ligne;
+    }
     if (action.bufPersonnelNonCumulable && attributeAsBool(perso, action.bufPersonnelNonCumulable)) {
       if (estEffetIndetermine(action.bufPersonnelNonCumulable)) {
         let a = tokenAttribute(perso, action.bufPersonnelNonCumulable);
@@ -32101,7 +32157,7 @@ var COFantasy2 = COFantasy2 || function() {
       addMsg('disparaît dans un nuage de fumée');
       spawnFx(perso.token.get('left'), perso.token.get('top'), 'burn-smoke', pageId);
       deleteTokenWithUndo(perso.token, evt);
-    } else if (stateCOF.milieu == 'naturel' && ficheAttribute(perso, 'compagnon', '') !== '' && predicateAsBool(perso, 'animal')) {
+    } else if (getMilieu(perso) == 'naturel' && ficheAttribute(perso, 'compagnon', '') !== '' && predicateAsBool(perso, 'animal')) {
       addMsg("s'enfuit.");
       deleteTokenWithUndo(perso.token, evt);
     } else {
@@ -39583,6 +39639,12 @@ var COFantasy2 = COFantasy2 || function() {
     }
   }
 
+ //Appelé pour les changements, destructions et créations
+  function textChanged(t) {
+    let pageId = t.get('pageid');
+    delete milieuDePage[pageId];
+  }
+
   //TODO: les premiers soins
   const commandes = {
     'action': {
@@ -40159,6 +40221,7 @@ var COFantasy2 = COFantasy2 || function() {
     playerPageChanged,
     turnOrderChanged,
     playerChanged,
+    textChanged,
   };
 }();
 
@@ -40186,6 +40249,8 @@ on('ready', function() {
   on('change:campaign:playerpageid', COFantasy2.playerPageChanged);
   on('change:campaign:turnorder', COFantasy2.turnOrderChanged);
   on('change:player', COFantasy2.playerChanged);
+  on('change:text:text', COFantasy2.textChanged);
+  on('destroy:text', COFantasy2.textChanged);
   //Initialisation terminée, message dans la console
   let load_msg = "COFantasy2 version " + state.COFantasy.version;
   if (COF2_BETA) load_msg += ' beta';
