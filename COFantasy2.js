@@ -1,4 +1,4 @@
-//Dernière modification : dim. 13 déc. 2026,  05:16
+//Dernière modification : lun. 14 déc. 2026,  09:25
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -8480,7 +8480,8 @@ var COFantasy2 = COFantasy2 || function() {
           attack: action.attack,
           attackStats: action.attackStats,
           ligneOptions,
-          target
+          target,
+          typeAction: 'G',
         };
         let b = boutonAttaque(attaquant, action.label, bopt);
         if (bopt.actionImpossible) return;
@@ -8774,6 +8775,8 @@ var COFantasy2 = COFantasy2 || function() {
     }
     sendDisplay(display, attaquant, cibles, options);
     if (attaquant && !options.preDmg) {
+      let provoqueId;
+      if (attributeAsBool(attaquant, 'provocation')) provoqueId = getValeurOfEffet(attaquant, 'provocation');
       cibles.forEach(function(target) {
         if (evt.succes == false && options.contact && capaciteDisponible(target, 'riposteGuerrier', 'tour')) {
           displayAttaqueOpportunite(target.token.id, [attaquant], "de riposte", 'Ripostes', '--decrLimitePredicatParTour riposteGuerrier');
@@ -8791,6 +8794,17 @@ var COFantasy2 = COFantasy2 || function() {
             if (ripostesDuTour.has(attaquant.token.id)) return;
           }
           displayAttaqueOpportunite(target.token.id, [attaquant], "de riposte", 'Ripostes', '--riposte');
+        }
+        if (options.contact && target.token.id == provoqueId) {//Limiter à une riposte par tour ?
+          let sournoise = '--sournoise ';
+          if (!predicateAsBool(target, 'attaqueSournoise')) sournoise = '--plus 1d4E';
+          let bopt = {
+            typeAction: 'G',
+            target: attaquant,
+            text: 'Riposter',
+            ligneOptions: sournoise,
+          };
+          sendPerso(target, boutonAttaque(target, -1, bopt)+" contre l'attaque provoquée", true);
         }
         if (options.contact && isActive(target) && attributeAsBool(target, 'limiteParTour_positionDeRiposte')) {
           let combat = stateCOF.combat;
@@ -13094,8 +13108,9 @@ var COFantasy2 = COFantasy2 || function() {
       action: {
         nom: 'Provocation',
         utilitaire: true,
+        entrerEnCombat: true,
         type: 'L',
-        cmd: "!cof2-test-opppose @{selected|token_id} CHA @{target|Cible|token_id} INT --titre Provocation --portee 10 --effet provocation 1 --valeur @{selected|token_id} --select @{target|Cible|token_id}",
+        cmd: "!cof2-test-oppose @{selected|token_id} CHA @{target|Cible|token_id} INT --titre Provocation --portee 10 --conditionAttaque typeCible humanoide --effet provocation 1 --valeur @{selected|token_id} --select @{target|Cible|token_id}",
       },
     },
     //Voie du déplacement
@@ -14784,29 +14799,36 @@ var COFantasy2 = COFantasy2 || function() {
       },
     },
     // Autres capacités
-  'camouflage': {
-    //Plein d'effets : Phasme géant, comme un embuscade et +10 discrétion (NC 4)
-    //                 Arachnoïde: +10 aux tests de camouflage (discrétion ?, NC 3), et embuscade sans dm
-    //                 Bête du chaos, comme embuscade, mais pas de bonus de dicrétion
-    //
+    'camouflage': {
+      //Plein d'effets : Phasme géant, comme un embuscade et +10 discrétion (NC 4)
+      //                 Arachnoïde: +10 aux tests de camouflage (discrétion ?, NC 3), et embuscade sans dm
+      //                 Bête du chaos, comme embuscade, mais pas de bonus de dicrétion
+      //
       embuscade: 'PARAM.embuscade', //propose le bouton de surprise quand le perso rentre en combat
       dmContreSurpris: 'PARAM.dm', //nombre de dés évolutifs
       deBonusContreSurpris: 'PARAM.deBonus', //1 si on a un dé bonus en attaque contre les surpris
       bonusTest_discretion: 'PARAM.discretion',
-  },
-  'creuser': {},
+    },
+    'creuser': {},
     'monture': {
       monture: true,
     },
     'putrefaction': {
       putrefaction: true,
     },
+    'saisie': {
+      //TODO, mais ça recouvre plusieurs capacités différentes:
+      //      Calmar, comme agripper, mais seulement si la FOR est > à la cible, et action A pour se libérer
+      //      Chtonien, il suffit de réussir l'attaque, action M pour se libérer et DMs automatiques sinon.
+      //      Doppleganger: donne dé bonus pour bloquer, attaquer en bloquant, possibilité de se faire passer pour la cible
+      //      -> on va avoir un comportement par créature
+    },
     'sans esprit': {
       sansEsprit: true,
     },
-  'sens des vibrations': {
-    immunite_aveugle: true,
-  },
+    'sens des vibrations': {
+      immunite_aveugle: true,
+    },
     //Les voies venant de capacités PJ
     "voie du musicien": {
       bonusTestEvolutif_musique: true,
@@ -17963,6 +17985,19 @@ var COFantasy2 = COFantasy2 || function() {
       }
       return;
     }
+    if (attributeAsBool(perso, 'provocation')) {
+      let adversaire = persoOfId(getValeurOfEffet(perso, 'provocation'));
+      if (adversaire) {
+        let bopt = {
+          text: "attaquer",
+          target: adversaire,
+        };
+        ligne += "doit " + boutonAttaque(perso, -1, bopt) + ' ' + nomPerso(adversaire) + '<br/>';
+      } else {
+        log("Impossible de trouver qui a provoqué " + nomPerso(perso));
+        finDEffetPerso(perso, 'provocation', evt);
+      }
+    }
     let avant = avantSonTour(perso, combat);
     if (avant) {
       if (aucuneActionRealiseeCeTour(perso)) {
@@ -20469,6 +20504,14 @@ var COFantasy2 = COFantasy2 || function() {
       estMortVivant(perso));
   }
 
+  function estHumanoide(perso) {
+    return (
+      ficheAttribute(perso, 'creature') == 'Créature humanoïde' ||
+      predicateAsBool(perso, 'humanoide') ||
+      !persoEstPNJ(perso, 'masqueMortuaire')
+    );
+  }
+
   function estGeant(perso) {
     if (predicateAsBool(perso, 'géant')) return true;
     switch (getRace(perso)) {
@@ -20625,6 +20668,9 @@ var COFantasy2 = COFantasy2 || function() {
       case 'goblinoide':
       case 'goblinoïde':
         return estGoblinoide(perso);
+      case 'humanoide':
+      case 'humanoïde':
+        return estHumanoide(perso);
       case 'insecte':
         return estInsecte(perso);
       case 'mauvais':
@@ -28424,6 +28470,10 @@ var COFantasy2 = COFantasy2 || function() {
     }
     if (horsDePortee(perso1, perso2, pageId, options)) {
       sendPerso(perso1, " est trop loin de " + nomPerso(perso2) + " pour cette action");
+      return;
+    }
+    if (options.conditionAttaque !== undefined && !testCondition(options.conditionAttaque, perso1, perso2)) {
+      sendPerso(perso1, " ne peut pas faire cette action contre " + nomPerso(perso2));
       return;
     }
     let c2;
