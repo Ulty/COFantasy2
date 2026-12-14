@@ -1,4 +1,4 @@
-//Dernière modification : lun. 14 déc. 2026,  09:25
+//Dernière modification : lun. 14 déc. 2026,  09:36
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -13103,8 +13103,6 @@ var COFantasy2 = COFantasy2 || function() {
       utilisationDeParchemins: true,
     },
     'provocation': {
-      //TODO: forcer l'adversaire à attaquer, et s'il attaque donner la possibilité de riposte du voleur
-      //TODO: argument pour soit sournoise, soir +1d4E DM, sachant que si pas arme légère, le bonus  de DM est divisé par 2
       action: {
         nom: 'Provocation',
         utilitaire: true,
@@ -13112,6 +13110,20 @@ var COFantasy2 = COFantasy2 || function() {
         type: 'L',
         cmd: "!cof2-test-oppose @{selected|token_id} CHA @{target|Cible|token_id} INT --titre Provocation --portee 10 --conditionAttaque typeCible humanoide --effet provocation 1 --valeur @{selected|token_id} --select @{target|Cible|token_id}",
       },
+    },
+    'souplesse du felin': {
+      seReleverActionDeMvt: true,
+      buffsSurFiche: [{
+        nom: 'Souplesse du félin (DEF)',
+        attrib: 'def',
+        limiteArmure: 'voleur',
+        value: 'SELONRANG(1,1,2,2,3)'
+      }, {
+        nom: 'Souplesse du félin (init)',
+        attrib: 'init',
+        limiteArmure: 'voleur',
+        value: 'SELONRANG(1,1,2,2,3)'
+      }],
     },
     //Voie du déplacement
     'agile': {
@@ -18169,6 +18181,7 @@ var COFantasy2 = COFantasy2 || function() {
         if (getState(perso, 'renverse')) {
           let t = 'A';
           if (predicateAsBool(perso, 'agiliteDuSinge')) t = 'G';
+          else if (predicateAsBool(perso, 'seReleverActionDeMvt')) t = 'M';
           if (typeActionPossible(perso, t)) {
             let command = "!cof2-effet renverse false --typeAction " + t + " --select " + perso.token.id;
             ligne += boutonSimple(command, "Se relever") + '(' + t + ')<br/>';
