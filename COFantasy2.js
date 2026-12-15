@@ -1,4 +1,4 @@
-//Dernière modification : mar. 15 déc. 2026,  01:57
+//Dernière modification : mar. 15 déc. 2026,  03:56
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -4654,7 +4654,7 @@ var COFantasy2 = COFantasy2 || function() {
       default:
         error("Condition non reconnue", cond);
     }
-    return false;
+    return resFalse;
   }
 
   //On copie les champs de scope dans options ou dans target
@@ -9480,7 +9480,9 @@ var COFantasy2 = COFantasy2 || function() {
     if (options.conditionAttaque !== undefined) {
       let ciblesValides = testCondition(options.conditionAttaque, attaquant, cibles);
       if (ciblesValides.length === 0) {
-        let msg = "ne peut pas utiliser " + weaponName;
+        let msg = "ne peut pas utiliser ";
+        if (options.titre) msg += options.titre;
+        else msg += weaponName;
         if (cibles.length == 1) {
           msg += " contre " + nomPerso(cibles[0]);
           sendPerso(attaquant, msg);
@@ -9889,7 +9891,7 @@ var COFantasy2 = COFantasy2 || function() {
   function commandeChute(cmd, playerId, pageId, options) {
     let metres = parseInt(cmd[1]);
     if (isNaN(metres) || metres < 1) {
-      sendPlayer("La chute doit faire au moins 1 mètre. Hauteur donnée : "+cmd[1], playerId);
+      sendPlayer("La chute doit faire au moins 1 mètre. Hauteur donnée : " + cmd[1], playerId);
       return;
     }
     let {
@@ -9900,7 +9902,7 @@ var COFantasy2 = COFantasy2 || function() {
       return;
     }
     options.chute = true;
-    options.titre = options.titre || "Chute de "+metres+" m";
+    options.titre = options.titre || "Chute de " + metres + " m";
     let nbDe = Math.round(metres / 3);
     let cibles = [];
     iterSelected(selected, function(perso) {
@@ -11494,12 +11496,15 @@ var COFantasy2 = COFantasy2 || function() {
     switch (typeAction) {
       case 'L':
         actions.limitee = true;
+        finEffetsInstantanes(perso, evt);
         break;
       case 'A':
         actions.attaque++;
+        finEffetsInstantanes(perso, evt);
         break;
       case 'M':
         actions.mouvement++;
+        finEffetsInstantanes(perso, evt);
         break;
       case 'G':
         actions.gratuite++;
@@ -13178,6 +13183,22 @@ var COFantasy2 = COFantasy2 || function() {
         type: 'G',
         combat: true,
         cmd: "!cof2-action est très vif --donneAction EM --limiteParCombat SELONRANG(1,1,1,1,2) mouvementReflexesFelins --select @{selected|token_id}"
+      }
+    },
+    'acrobaties': {
+      action: {
+        nom: "Acrobatie",
+        type: 'G',
+        limiteArmure: 'voleur',
+        combat: true,
+        cmd: "!cof2-jet AGI --competence acrobatie -- difficulte 15 --limiteParTour 1 acrobatieVoleur --succes peut franchir un obstacle ou attaquer un adversaire de dos --effet acrobatieVoleur --montreActions",
+        debloqueActions: [{
+          nom: "Attaque de dos (A)",
+          type: 'A',
+          dm: true,
+          seulementSiAttributBool: 'acrobatieVoleur',
+          cmd: "!cof2-attaque @{selected|token_id} @{target|Cible|token_id} -1 --plus 1d4E --conditionAttaque etat acrobatieVoleur --titre Attaque de dos",
+        }]
       }
     },
     //Voie du roublard
@@ -18641,7 +18662,7 @@ var COFantasy2 = COFantasy2 || function() {
 
   //listActions est optionnel et fait référence à une liste d'actions de la
   //  fiche.
-  function turnAction(perso, playerId, pageId, listActions, evt, options = {}) {
+  function turnAction(perso, playerId, pageId, evt, listActions, options = {}) {
     pageId = pageId || perso.token.get('pageid');
     let opt_display = {
       chuchote: true
@@ -18769,7 +18790,7 @@ var COFantasy2 = COFantasy2 || function() {
       if (liste) {
         if (limiteRessources(perso, options, liste, liste, evt)) return;
       }
-      let actions = turnAction(perso, playerId, pageId, liste, evt, options);
+      let actions = turnAction(perso, playerId, pageId, evt, liste, options);
       if (!actions) {
         let l = liste || '';
         sendPerso(perso, "n'a pas de liste d'actions " + l + " définie");
@@ -22067,6 +22088,13 @@ var COFantasy2 = COFantasy2 || function() {
   // une valeur d'effet. La valeur max est une durée en minutes (cas très fréquent)
   //Pour les effets à durée en tours, la valeur courante est le nombre de tours restants, et le max l'initiative à laquelle l'effet change de tour
   const messageEffet = {
+    //Effets instantannés
+    acrobatieVoleur: {
+      dureeInstantanee: true,
+      activation: "réussit son acrobatie",
+      actif: "a réussi une acrobatie",
+      fin: '',
+    },
     //Les états
     affaibliTemp: {
       dureeEnTours: true,
@@ -23075,16 +23103,19 @@ var COFantasy2 = COFantasy2 || function() {
   };
 
   function filterMessageSpecs(me) {
+    let messageEffetInstantane = {};
     let messageEffetTemp = {};
     let messageEffetCombat = {};
     let messageEffetIndetermine = {};
     for (const effet in me) {
       let m = me[effet];
-      if (m.dureeEnTours) messageEffetTemp[effet] = m;
+      if (m.dureeInstantanee) messageEffetInstantane[effet] = m;
+      else if (m.dureeEnTours) messageEffetTemp[effet] = m;
       else if (m.dureeCombat) messageEffetCombat[effet] = m;
       else messageEffetIndetermine[effet] = m;
     }
     return {
+      messageEffetInstantane,
       messageEffetTemp,
       messageEffetCombat,
       messageEffetIndetermine
@@ -23092,6 +23123,7 @@ var COFantasy2 = COFantasy2 || function() {
   }
 
   const {
+    messageEffetInstantane,
     messageEffetTemp,
     messageEffetCombat,
     messageEffetIndetermine
@@ -23155,6 +23187,26 @@ var COFantasy2 = COFantasy2 || function() {
 
   function estEffetIndetermine(name) {
     return (patternEffetsIndetermine.test(name));
+  }
+
+  const patternEffetsInstantane = buildPatternEffets(messageEffetInstantane);
+
+  function estEffetInstantane(name) {
+    return (patternEffetsInstantane.test(name));
+  }
+
+  function finEffetsInstantanes(perso, evt, attrs) {
+    attrs = attrs || findObjs({
+      _type: 'attribute',
+      _characterid: perso.charId,
+    });
+    attrs.forEach(function(a) {
+      let name = a.get('name');
+      if (estEffetInstantane(name)) {
+        let ef = effetOfAttribute(a);
+        if (ef) finDEffetPerso(perso, ef, evt);
+      }
+    });
   }
 
   // perso peut ne pas avoir de token
@@ -28082,6 +28134,7 @@ var COFantasy2 = COFantasy2 || function() {
       difficulte,
       titre,
       playerId,
+      pageId,
       options = {}
     } = args;
     args.options = {...options
@@ -28142,12 +28195,20 @@ var COFantasy2 = COFantasy2 || function() {
         let msgReussite = options.succes || "C'est réussi.";
         if (tr.reussiteAvecComplications) msgReussite += " Mais...";
         addLineToFramedDisplay(display, msgReussite + tr.modifiers);
+        if (options.effets) {
+          let explications = [];
+          appliquerEffetsParActeur(perso, perso, options.effets, explications, pageId, evt, options);
+          explications.forEach(function(msg) {
+            addLineToFramedDisplay(display, msg);
+          });
+        }
       } else {
         let msgRate = "C'est raté." + tr.rerolls + tr.modifiers;
         addLineToFramedDisplay(display, msgRate);
       }
       sendDisplayJetPerso(display, playerId);
     }
+    if (options.montreActions && stateCOF.combat) turnAction(perso, playerId, pageId, evt);
   }
 
   const nomDeCarac = {
@@ -28361,6 +28422,7 @@ var COFantasy2 = COFantasy2 || function() {
         difficulte,
         titre,
         playerId,
+        pageId,
         options
       };
       jetPersoAvecRedo(args);
@@ -30441,7 +30503,14 @@ var COFantasy2 = COFantasy2 || function() {
       }
       //attrsTemp ne contient que les attributs dont la durée doit baisser
       let attrsTemp = attrs.filter(function(obj) {
-        if (!estEffetTemp(obj.get('name'))) return false;
+        let name = obj.get('name');
+        if (estEffetInstantane(name)) {
+          finDEffetAttr(obj, effetOfAttribute(obj), name, obj.get('characterid'), evt, {
+            pageId
+          });
+          return false;
+        }
+        if (!estEffetTemp(name)) return false;
         let obji = obj.get('max');
         return (init <= obji && obji < combat.init) || (init === 0 && obji == 1000);
       });
@@ -31791,7 +31860,7 @@ var COFantasy2 = COFantasy2 || function() {
       let nomArme = degainerArme(perso, armeLabel, evt, options);
       if (nomArme) sendPerso(perso, "a déjà " + nomArme + " en main");
       else if (options.montreActions && persos.length === 1)
-        turnAction(perso);
+        turnAction(perso, playerId, pageId, evt);
       else
         montrerActions(playerId, pageId, options);
     });
@@ -32171,7 +32240,7 @@ var COFantasy2 = COFantasy2 || function() {
     attrs.forEach(function(obj) {
       let attrName = obj.get('name');
       let charId = obj.get('characterid');
-      if (estEffetTemp(attrName)) {
+      if (estEffetTemp(attrName) || estEffetInstantane(attrName)) {
         finDEffetAttr(obj, effetOfAttribute(obj), attrName, charId, evt, {
           pageId: combat.pageId
         });
@@ -34412,7 +34481,7 @@ var COFantasy2 = COFantasy2 || function() {
     options.testeRessources = true;
     if (stateCOF.combat) return;
     if (limiteRessources(perso, options, 'creationElixir', "créer d'élixir", evt)) return;
-    turnAction(perso, playerId, pageId, "elixirs-script", evt);
+    turnAction(perso, playerId, pageId, evt, "elixirs-script");
   }
 
   function predicatDeConsommable(nom) {
@@ -39645,7 +39714,7 @@ var COFantasy2 = COFantasy2 || function() {
       //Et on démarre un mouvement et on affiche les actions si le token actif est controllé par le joueur
       let perso = persoOfId(combat.activeTokenId);
       if (perso && peutController(perso, player.id)) {
-        turnAction(perso);
+        turnAction(perso, player.id, pageId, evt);
         if (!persoImmobilise(perso) && typeActionPossible(perso, 'M')) {
           let optMvt = {
             pasDePlacement: metresToPixels(1, combat.pageId),
