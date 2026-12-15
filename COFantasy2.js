@@ -1,4 +1,4 @@
-//Dernière modification : lun. 14 déc. 2026,  09:36
+//Dernière modification : mar. 15 déc. 2026,  01:57
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -2006,7 +2006,7 @@ var COFantasy2 = COFantasy2 || function() {
       let prev = evt.affectes[tid];
       let tok = getObj('graphic', tid);
       if (undoOneTokenEffet(tok, prev, evt, HTdeclared)) continue;
-      sendChat("COF", "État de " + tok.get("name") + " restauré.");
+      log("État de " + tok.get("name") + " restauré.");
     }
   }
 
@@ -8795,7 +8795,7 @@ var COFantasy2 = COFantasy2 || function() {
           }
           displayAttaqueOpportunite(target.token.id, [attaquant], "de riposte", 'Ripostes', '--riposte');
         }
-        if (options.contact && target.token.id == provoqueId) {//Limiter à une riposte par tour ?
+        if (options.contact && target.token.id == provoqueId) { //Limiter à une riposte par tour ?
           let sournoise = '--sournoise ';
           if (!predicateAsBool(target, 'attaqueSournoise')) sournoise = '--plus 1d4E';
           let bopt = {
@@ -8804,7 +8804,7 @@ var COFantasy2 = COFantasy2 || function() {
             text: 'Riposter',
             ligneOptions: sournoise,
           };
-          sendPerso(target, boutonAttaque(target, -1, bopt)+" contre l'attaque provoquée", true);
+          sendPerso(target, boutonAttaque(target, -1, bopt) + " contre l'attaque provoquée", true);
         }
         if (options.contact && isActive(target) && attributeAsBool(target, 'limiteParTour_positionDeRiposte')) {
           let combat = stateCOF.combat;
@@ -9799,7 +9799,6 @@ var COFantasy2 = COFantasy2 || function() {
     iterSelected(selected, function(perso) {
       cibles.push(perso);
     });
-    if (options.return) return;
     let dmgRollExpr = cmd.slice(1).join(' ');
     let dmgType = options.type || 'normal';
     let dmg = {
@@ -9885,6 +9884,39 @@ var COFantasy2 = COFantasy2 || function() {
         error("Jet " + dmg.value + " mal formé", dmg);
       }
     }); //fin forEach
+  }
+
+  function commandeChute(cmd, playerId, pageId, options) {
+    let metres = parseInt(cmd[1]);
+    if (isNaN(metres) || metres < 1) {
+      sendPlayer("La chute doit faire au moins 1 mètre. Hauteur donnée : "+cmd[1], playerId);
+      return;
+    }
+    let {
+      selected
+    } = getSelected(pageId, options);
+    if (selected === undefined || selected.length === 0) {
+      sendPlayer("Pas de cible trouvée, action annulée", playerId);
+      return;
+    }
+    options.chute = true;
+    options.titre = options.titre || "Chute de "+metres+" m";
+    let nbDe = Math.round(metres / 3);
+    let cibles = [];
+    iterSelected(selected, function(perso) {
+      cibles.push(perso);
+    });
+    let dmg = {
+      type: 'normal',
+      value: nbDe + 'd4E',
+    };
+    let args = {
+      cibles,
+      dmg,
+      playerId,
+      options
+    };
+    dmgDirectsAvecRedo(args);
   }
 
   // Interface dans le chat ---------------------------------------------
@@ -11465,11 +11497,9 @@ var COFantasy2 = COFantasy2 || function() {
         break;
       case 'A':
         actions.attaque++;
-        if (actions.attaque > 1 && actions.extra == 'A') actions.extra = 'G';
         break;
       case 'M':
         actions.mouvement++;
-        if (actions.mouvement > 2 && (actions.extra == 'M' || actions.extra == 'A')) actions.extra = 'G';
         break;
       case 'G':
         actions.gratuite++;
@@ -12579,7 +12609,7 @@ var COFantasy2 = COFantasy2 || function() {
   // predSelonParam: map de valeur de param vers des prédicats de capacités. doit toujours ocntenir un champ 'defaut' et un champ 'fieldParam'
   // capaciteAmbigue: indique qu'il y a plusieurs voies avec cette capacité
   // le reste, ce sont des prédicats, et le script va reconnaître et remplacer:
-  //  - PARAM : la valeur du champ paramètre de la capacité
+  //  - PARAM : la valeur du champ paramètre de la capacité, terminé par _opt si pas de warn wuand il est absent
   //  - NUMEROVOIE
   //  - RANG
   //  - SELONRANG(x1, x2, x3, x4, x5)
@@ -12651,7 +12681,7 @@ var COFantasy2 = COFantasy2 || function() {
       }],
       bonusTestPeuple_humain: true,
       nomTestPeuple_humain: 'PARAM.origine',
-      descriptionTestPeuple_humain: 'PARAM.description',
+      descriptionTestPeuple_humain: 'PARAM.description_opt',
     },
     'instinct de survie': {
       capaciteAmbigue: true, //existe aussi dans la Voie du PNJ récurrent
@@ -12716,7 +12746,7 @@ var COFantasy2 = COFantasy2 || function() {
         def: 2,
       },
       armeARepetition1: 'PARAM.arme1',
-      armeARepetition2: 'PARAM.arme2',
+      armeARepetition2: 'PARAM.arme2_opt',
     },
     //Voie des explosifs
     'tir de grenaille': {
@@ -13051,7 +13081,7 @@ var COFantasy2 = COFantasy2 || function() {
       },
     },
     'chasseur emerite': {
-      ennemiJure: 'animal, PARAM.ennemiJure',
+      ennemiJure: 'animal, PARAM.ennemiJure_opt',
     },
     'perception heroique': {
       PER_heroique: true,
@@ -13139,6 +13169,16 @@ var COFantasy2 = COFantasy2 || function() {
         limiteArmure: 'voleur',
         value: 'SELONRANG(1,1,2,2,3)'
       }],
+    },
+    'reflexes felins': {
+      diviseDMChutes: true,
+      action: {
+        nom: '<span title="Action de mouvement supplémentaire">Réflexes félins</span>',
+        limiteArmure: 'voleur',
+        type: 'G',
+        combat: true,
+        cmd: "!cof2-action est très vif --donneAction EM --limiteParCombat SELONRANG(1,1,1,1,2) mouvementReflexesFelins --select @{selected|token_id}"
+      }
     },
     //Voie du roublard
     'doigts agiles': {
@@ -13404,6 +13444,8 @@ var COFantasy2 = COFantasy2 || function() {
       action: {
         nom: '<span title="Action de mouvement supplémentaire">Vivacité</span>',
         limiteArmure: 'guerrier',
+        combat: true,
+        type: 'G',
         cmd: "!cof2-action est très vif --donneAction EM --limiteParCombat 1 mouvementVivacite --select @{selected|token_id}"
       }
     },
@@ -14037,7 +14079,7 @@ var COFantasy2 = COFantasy2 || function() {
         mana: 2,
         utilitaire: true,
         limiteArmure: 'magicien',
-        cmd: '!cof2-action lance un sort de chute ralentie sur INT_TARGETS_NAMES --portee 10 --noSelect --message chute beaucoup moins vite',
+        cmd: '!cof2-effet chuteRalentie --dureeEnMinutes 1 INT_TARGETS --portee 10 --noSelect',
       },
     },
     'dephasage': {
@@ -14783,9 +14825,9 @@ var COFantasy2 = COFantasy2 || function() {
     //Voie du prédateur
     'embuscade': {
       embuscade: true, //propose le bouton de surprise quand le perso rentre en combat
-      dmContreSurpris: 'PARAM.dm', //nombre de dés évolutifs
-      renverseSurpris: 'PARAM.renverse', //1 si on renverse
-      deBonusContreSurpris: 'PARAM.deBonus', //1 si on a un dé bonus en attaque contre les surpris
+      dmContreSurpris: 'PARAM.dm_opt', //nombre de dés évolutifs
+      renverseSurpris: 'PARAM.renverse_opt', //1 si on renverse
+      deBonusContreSurpris: 'PARAM.deBonus_opt', //1 si on a un dé bonus en attaque contre les surpris
     },
     'devorer': {
       devorer: true,
@@ -14816,10 +14858,10 @@ var COFantasy2 = COFantasy2 || function() {
       //                 Arachnoïde: +10 aux tests de camouflage (discrétion ?, NC 3), et embuscade sans dm
       //                 Bête du chaos, comme embuscade, mais pas de bonus de dicrétion
       //
-      embuscade: 'PARAM.embuscade', //propose le bouton de surprise quand le perso rentre en combat
-      dmContreSurpris: 'PARAM.dm', //nombre de dés évolutifs
-      deBonusContreSurpris: 'PARAM.deBonus', //1 si on a un dé bonus en attaque contre les surpris
-      bonusTest_discretion: 'PARAM.discretion',
+      embuscade: 'PARAM.embuscade_opt', //propose le bouton de surprise quand le perso rentre en combat
+      dmContreSurpris: 'PARAM.dm_opt', //nombre de dés évolutifs
+      deBonusContreSurpris: 'PARAM.deBonus_opt', //1 si on a un dé bonus en attaque contre les surpris
+      bonusTest_discretion: 'PARAM.discretion_opt',
     },
     'creuser': {},
     'monture': {
@@ -15124,11 +15166,18 @@ var COFantasy2 = COFantasy2 || function() {
   function replaceSpecialStrings(val, numVoie, rmax, params, capacite, perso) {
     val = val + '';
     val = val.replace(paramRegExp, function(matched, field) {
+      let warn = true;
+      if (field.endsWith('_opt')) {
+        field = field.substring(0, field.length - 4);
+        warn = false;
+      }
       let r = params[field];
       if (!r) {
-        if (perso || params.parametreTotal)
-          log("Pas de paramètre " + field + " pour la capacité " + capacite + " de " + nomPerso(perso));
-        if (params.parametreTotal !== '') log(" le champ paramètre est : " + params.parametreTotal);
+        if (warn) {
+          if (perso || !params.parametreTotal)
+            log("Pas de paramètre " + field + " pour la capacité " + capacite + " de " + nomPerso(perso));
+          if (params.parametreTotal) log(" le champ paramètre est : " + params.parametreTotal);
+        }
         return '';
       }
       return r;
@@ -15145,7 +15194,7 @@ var COFantasy2 = COFantasy2 || function() {
     let t = typeof v;
     switch (t) {
       case 'string':
-        obj[k] = replaceSpecialStrings(v, numVoie, rmax, params, capacite);
+        obj[k] = replaceSpecialStrings(v, numVoie, rmax, params, capacite, perso);
         return;
       case 'object':
         for (const l in v) {
@@ -17221,24 +17270,14 @@ var COFantasy2 = COFantasy2 || function() {
     return res;
   }
 
-  function actionExtra(perso, a, actions) {
+  function actionExtra(perso, actions) {
     let extra = actions.extra;
     if (!extra) {
       if (predicateAsBool(perso, 'actionDeMvtSuppSiEnVol') && attributeAsBool(perso, 'enVol'))
-        extra = 'M';
-      else return a;
+        return 'M';
+      return 'G';
     }
-    switch (a) {
-      case 'G':
-        return extra;
-      case 'M':
-        if (extra == 'G') return a;
-        return extra;
-      case 'A':
-        if (extra == 'G' || extra == 'M') return a;
-        return extra;
-    }
-    return a;
+    return extra;
   }
 
   function actionMax(perso) {
@@ -17247,27 +17286,28 @@ var COFantasy2 = COFantasy2 || function() {
         let combat = stateCOF.combat;
         if (combat) {
           let actions = actionsDisponibles(perso, combat);
-          if (actions.limitee) {
-            perso.actionMax = actionExtra(perso, 'G', actions);
-          } else if (actions.attaque + actions.mouvement > 1) {
-            perso.actionMax = actionExtra(perso, 'G', actions);
-          } else if (actions.attaque > 0) {
-            if (getState(perso, 'ralenti') || attributeAsBool(perso, 'limiteParTour_riposteAvantInit')) {
-              perso.actionMax = actionExtra(perso, 'G', actions);
-            } else perso.actionMax = actionExtra(perso, 'M', actions);
-          } else if (actions.mouvement == 1) {
-            if (getState(perso, 'ralenti') || attributeAsBool(perso, 'limiteParTour_riposteAvantInit')) {
-              perso.actionMax = actionExtra(perso, 'G', actions);
-            } else perso.actionMax = 'A';
+          if (actions.limitee) { //Si action limitée, le perso ne peut pas être ralenti
+            if (actions.attaque > 0 || actions.mouvement > 0) perso.actionMax = 'G';
+            else perso.actionMax = actionExtra(perso, actions);
           } else {
-            if (getState(perso, 'ralenti')) {
-              if (attributeAsBool(perso, 'limiteParTour_riposteAvantInit')) perso.actionMax = 'M';
-              else perso.actionMax = 'A';
-            } else if (attributeAsBool(perso, 'limiteParTour_riposteAvantInit')) {
-              perso.actionMax = 'A';
-            } else {
-              perso.actionMax = 'L';
+            let mvt = 1;
+            if (getState(perso, 'ralenti')) mvt--;
+            if (attributeAsBool(perso, 'limiteParTour_riposteAvantInit')) mvt--;
+            let att = 1;
+            let e = actionExtra(perso, actions);
+            if (e == 'M') mvt++;
+            else if (e == 'A') att++;
+            att -= actions.attaque;
+            mvt -= actions.mouvement;
+            if (mvt < 0) {
+              att -= mvt;
+              mvt = 0;
             }
+            if (att > 0) {
+              if (att + mvt > 1) perso.actionMax = 'L';
+              else perso.actionMax = 'A';
+            } else if (mvt > 0) perso.actionMax = 'M';
+            else perso.actionMax = 'G';
           }
         } else {
           perso.actionMax = 'L'; //en dehors des combats, pas de limite
@@ -17997,12 +18037,13 @@ var COFantasy2 = COFantasy2 || function() {
       }
       return;
     }
-    if (attributeAsBool(perso, 'provocation')) {
+    if (attributeAsBool(perso, 'provocation') && attributeAsInt(perso, 'limiteParTour_riposteProvocation', 1)) {
       let adversaire = persoOfId(getValeurOfEffet(perso, 'provocation'));
       if (adversaire) {
         let bopt = {
           text: "attaquer",
           target: adversaire,
+          ligneOptions: '--limiteParTour 1 riposteProvocation',
         };
         ligne += "doit " + boutonAttaque(perso, -1, bopt) + ' ' + nomPerso(adversaire) + '<br/>';
       } else {
@@ -18033,6 +18074,10 @@ var COFantasy2 = COFantasy2 || function() {
         let cmd = '!cof2-effet enVol --select @{selected|token_id}';
         let style = 'style="background-color:#272751"';
         ligne += boutonSimple(cmd, "s'envoler", style) + '<br/>';
+      } else if (attributeAsBool(perso, 'livitation')) {
+        let cmd = '!cof2-effet enVol --select @{selected|token_id}';
+        let style = 'style="background-color:#272751"';
+        ligne += boutonSimple(cmd, "s'élever", style) + '<br/>';
       }
       if (actionsEnCombat) {
         //On rajoute les actions du tour par défaut
@@ -22783,6 +22828,12 @@ var COFantasy2 = COFantasy2 || function() {
       fin: "retrouve ses esprits",
       prejudiciable: true
     },
+    chuteRalentie: {
+      activation: "devient léger comme une plume",
+      activationF: "devient légère comme une plume",
+      actif: "peut tomber de n'importe quelle hauteur sans se faire mal",
+      fin: ''
+    },
     colleASaProie: {
       activation: "se fixe sur sa proie pour lui aspirer le sang",
       actif: "est collé à sa proie",
@@ -26725,6 +26776,7 @@ var COFantasy2 = COFantasy2 || function() {
     if (!nom) nom = capacite;
     if (res > 0) res = '+' + res;
     if (description) expliquer('<span title="' + description + '">' + nom + '</span> : ' + res);
+    else expliquer(nom + ' : ' + res);
   }
 
   //Si nomStrict est false, alors on va chercher tous les bonus pour la compétence
@@ -32304,33 +32356,33 @@ var COFantasy2 = COFantasy2 || function() {
     }
   }
 
-  function immuniseAuType(target, dmgType, attaquant, options) {
-    if (predicateAsBool(target, dmgType)) return true;
-    if (attributeAsBool(target, 'immuniteA' + dmgType)) return true;
-    if (options.tranchant && predicateAsBool(target, 'tranchant')) return true;
-    if (options.contondant && predicateAsBool(target, 'contondant')) return true;
-    if (options.perforant && predicateAsBool(target, 'perforant')) return true;
-    //TODO: revoir cette liste
+  function immuniseAuType(perso, dmgType, attaquant, options) {
+    if (predicateAsBool(perso, dmgType)) return true;
+    if (attributeAsBool(perso, 'immuniteA' + dmgType)) return true;
+    if (options.tranchant && predicateAsBool(perso, 'tranchant')) return true;
+    if (options.contondant && predicateAsBool(perso, 'contondant')) return true;
+    if (options.perforant && predicateAsBool(perso, 'perforant')) return true;
     switch (dmgType) {
       case 'acide':
         return false;
       case 'poison':
-        if (estNonVivant(target)) return true;
-        if (estDemon(target) && !(options && options.magique)) return true;
-        if (predicateAsBool(target, 'vegetatif')) return true;
+        if (estNonVivant(perso)) return true;
+        if (estDemon(perso) && !(options && options.magique)) return true;
+        if (predicateAsBool(perso, 'vegetatif')) return true;
         return false;
       case 'feu':
-        if (attributeAsBool(target, 'armureDeFeu')) return true;
+        if (attributeAsBool(perso, 'armureDeFeu')) return true;
         return false;
       case 'froid':
-        return attributeAsBool(target, 'presenceGlaciale');
+        return attributeAsBool(perso, 'presenceGlaciale');
       case 'maladie':
-        if (estNonVivant(target)) return true;
-        if (estDemon(target) && !(options && options.magique)) return true;
-        if (predicateAsBool(target, 'vegetatif')) return true;
-        return attributeAsBool(target, 'sangDeLArbreCoeur');
+        if (estNonVivant(perso)) return true;
+        if (estDemon(perso) && !(options && options.magique)) return true;
+        if (predicateAsBool(perso, 'vegetatif')) return true;
+        return attributeAsBool(perso, 'sangDeLArbreCoeur');
     }
-    if (options.attaqueMentale && predicateAsBool(target, 'mental')) return true;
+    if (options.attaqueMentale && predicateAsBool(perso, 'mental')) return true;
+    if (options.chute && (attributeAsBool(perso, 'chuteRalentie') || predicateAsBool(perso, 'volant') || attributeAsBool(perso, 'peutVoler') || attributeAsBool(perso, 'levitation'))) return true;
     return false;
   }
 
@@ -32979,6 +33031,7 @@ var COFantasy2 = COFantasy2 || function() {
         div++;
       }
     } else {
+      if (options.chute && predicateAsBool(target, 'diviseDMChutes')) div++;
       if (options.tranchant && (resistances.tranchant || predicateOrAttributeAsBool(target, 'resistanceA_tranchant'))) {
         div++;
       } else if (options.perforant && (resistances.perforant || predicateOrAttributeAsBool(target, 'resistanceA_percant'))) {
@@ -37605,6 +37658,7 @@ var COFantasy2 = COFantasy2 || function() {
       fn: integerOption,
       min: 0,
     },
+    chute: boolDefaultOption,
     cible: {
       fn: selectionOption
     },
@@ -39802,6 +39856,10 @@ var COFantasy2 = COFantasy2 || function() {
       minArgs: 3,
       acteur: 1,
       boutonExclusif: true,
+    },
+    'chute': {
+      fn: commandeChute,
+      minArgs: 1,
     },
     'clean-global-state': {
       fn: commandeCleanGlobalState

@@ -213,7 +213,7 @@ tr {line-height: 25px;}
             </div>
               <h4 class="text-secondary">Capacités de PNJ</h4>
               <div class="decalage">
-                <p>Pour les PNJ, on utilise une liste dans laquelle on peut rajouter autant d'élémennt que l'on souhaite. On peut aussi bien y mettre des capacités venant des voies de créatures, que des capacités venant de voies de PJ.</p>
+                <p>Pour les PNJ, on utilise une liste dans laquelle on peut rajouter autant d'élément que l'on souhaite. On peut aussi bien y mettre des capacités venant des voies de créatures, que des capacités venant de voies de PJ.</p>
               </div>
             </div>
             <h3 class="text-info" id="predicats">1.5 Prédicats</h3>
@@ -567,6 +567,8 @@ tr {line-height: 25px;}
                 Arguments optionels: une partie des options de <code>!cof2-attaque</code>, dont le type, et par exemple <code>--psave <i>carac seuil</i></code> (jet de <i>carac</i>, si supérieur au <i>seuil</i>, les dégâts sont divisés par 2). On peut aussi donner un titre aux dégâts en utilisant l'option <code>--titre</code>
                 </p>
                 <p> Il est possible d'infliger des dégâts sur la durée en utilisant la commande <code>!cof2-effet dotGen(<i>nom</i>) <i>duree</i> --valeur <i>expr</i> <i>type</i></code>. Les arguments de <code>--valeur</code> donnent l'expression à évaluer, de type lancé de dé, et le type de dégâts. Par défaut, si rien n'est précisé, c'est <code>1d6</code> et <code>normal</code>. On peut utiliser les options habituelles de <code>!cof2-effet</code>. Ainsi, si on souhaite infliger des dégâts de poison de 1d4+1 par tour, pendant 10 tours, avec un jet de CON difficulté 12 pour arrêter l'effet, on pourra écrire <code>!cof2-effet dotGen(monPoison) 10 --saveParTour CON 12 --valeur 1d4+1 poison</code>.
+                </p>
+                <p>Pour des dégâts de chute, on peut sélectionner les tokens qui tombent, et utiliser <code>!cof2-chute <i>hauteur</i></code> où <i>hauteur</i> est la hauteur de la chute en mètres.
                 </p>
               </div>
                 <h4 class="text-secondary">Soins: <code>!cof2-soin <i>x</i></code></h4>
@@ -925,15 +927,8 @@ tr {line-height: 25px;}
               <div>
                 <img align="right" style="width:35%; max-width:514; margin-left:10px; margin-bottom:10px" src="images/milieu.png">
                 <p>Certaines capacités dépendent du milieu dans lequel les joueurs évoluent. On peut préciser le milieu correspondant à une page en ajoutant sur la page, dans la couche Jetons un texte commançant par <code>milieu:</code> suivi du type de milieu. Le plus commode est de mettre ce texte en dehors de la partie visible de la carte (comme sur l'exemple ci-contre). Si plusieurs textes sur une même page se contredisent, le script en suivra un au hasard.</p>
-                <p>D'autre part, la commande <code>!cof2-milieu</code> permet de fixer le milieu dans lequel les joueurs évoluent quand ils sont sur une carte sans texte pour le milieu naturel (par exemple pour les cartes avec plusieurs milieux). Sans argument, cela permet d'avoir un milieu indéterminé et d'afficher le milieu de la carte courante. Sinon, on peut afficher le milieu sans modifier la valeur par défaut avec l'argumennt <code>afficher</code>, et le fixer avec un des arguments supportés pour l'instant : <code>artificiel</code> et <code>naturel</code>.</p>
+                <p>D'autre part, la commande <code>!cof2-milieu</code> permet de fixer le milieu dans lequel les joueurs évoluent quand ils sont sur une carte sans texte pour le milieu naturel (par exemple pour les cartes avec plusieurs milieux). Sans argument, cela permet d'avoir un milieu indéterminé et d'afficher le milieu de la carte courante. Sinon, on peut afficher le milieu sans modifier la valeur par défaut avec l'argument <code>afficher</code>, et le fixer avec un des arguments supportés pour l'instant : <code>artificiel</code> et <code>naturel</code>.</p>
               </div>
-              <!--
-              <h4 class="text-info" id="bourse">Gestion de la bourse : <code>!cof-bourse</code></h4>
-              <div class="decalage">
-                <p>La gestion de la bourse peut se faire sans ouvrir la fiche à l'aide de la commande <code>!cof-bourse</code>. Si un seul token est sélectionné (quelle que soit la méthode de sélection), la commande affiche le montant de la bourse, avec la possibilité de modifier directement les nombres de pièces ou de dépenser ou gagner un certain nombre de pièces.</p>
-                <p><code>!cof-bourse depenser <i>n</i></code> permet de faire dépenser de l'argent aux tokens sélectionnés. On peut préciser le type de pièces (pc, pa, po ou pp) après le montant, par défaut le script utilise les pièces d'argent. De même, on peut utiliser <code>!cof-bourse gagner <i>n</i></code> pour ajouter de l'argent.</p>
-              </div>
-              -->
               <h4 class="text-info" id="son">Jouer un son</h4>
               <div class="decalage">
                 <p>Les fonctions d'attaque peuvent jouer un son (options commençant par <code>--soundAttack</code>). Une partie des actions admet aussi une option <code>--son</code> pour jouer un son. Finalement, il est aussi possible de simplement jouer un son en utilisant <code>!cof2-jouer-son <i>son</i></code>. Il est possible d'arrêter tous les sons avec la commande <code>!cof2-jouer-son</code>, sans argument.</p>
@@ -1583,7 +1578,7 @@ tr {line-height: 25px;}
                 <h4 class="text-secondary">Voie du déplacement</h4>
                 <ol>
                   <li><strong>Agile :</strong> le script ajoute la compétence évolutive, ainsi que les bonus de DEF et d'init sur la fiche.</li>
-                  <li></li>
+                  <li><strong>Réflexes félins :</strong> le script propose les actions de mouvement supplementaires. Pour diviser les DM de chute, il faut indiquer qu'il s'agit de DM de chute, soit en utilisant la commande <code>!cof2-chute</code> (qui prend en argument la hauteur de la chute), soit avec l'option <code>--chute</code> à <code>!cof2-dmg</code>.</li>
                   <li></li>
                   <li><strong>Agilité héroïque :</strong> le script ajoute un buff sur l'augmentation de caractéristique, et donne un dé bonus aux tests (sans toucher au champ de caractéristique héroïque sur la fiche)</li>
                 </ol>
@@ -1711,7 +1706,7 @@ tr {line-height: 25px;}
                 <p>Le marker : Un marker est forcément attaché à un token. Il représente un "état" qui affecte le personnage (<a href="#etats">liste des états</a>). Il se matérialise par une icône dans le coin en haut à doite du token. Un token peut afficher plusieurs markers au même moment. Ils représentent plusieurs états qui se cumulent pour ce personnage.
                 <p><img class="img-fluid" src="https://imgur.com/7aLlEL3.png" data-href="https://imgur.com/7aLlEL3.png"></p>
                 <p>Dans l'image ci-dessus le token c'est le personnage à la cape bleue qui représente un PJ et le marker c'est le petit escargot qui signifie que ce même PJ est "ralenti". Le script gère les états des PJ et PNJ et il matérialisera leurs états grâce aux markers. Par exemple le MJ va demande un jet de surprise, le script effectue les jets de dés nécessaire et matérialise l'état "surpris" grâce à un marker pour les personnages qui ont raté leur jet de dé. Le script applique automatiquement le malus -5 à la DEF. Au bout d'un tour l'état "surpris" et le marker seront retirés automatiquement par le script. Le MJ peut aussi mettre directement un état à un personnage.</p>
-                <p>Il existe des markers qui ne représentent pas un état mais ils sont rares. On peut souligner les ronds de couleurs qui permmettent au joueur de retrouver son token plus facilement. De la même manière dans les markers cof il y existent deux marqueurs <code>cof-init...</code> qui permettent de repérer le prochain joueur pendant les combats. Ce n'est pas un état.</p>
+                <p>Il existe des markers qui ne représentent pas un état mais ils sont rares. On peut souligner les ronds de couleurs qui permmettent au joueur de retrouver son token plus facilement. De la même manière dans les markers cof il y existent deux marqueurs <code>cof2-init...</code> qui permettent de repérer le prochain joueur pendant les combats. Ce n'est pas un état.</p>
               </div>
               <h3 class="text-info" id="Markers_COF">7.2 Récupération des markers dédiés COF</h3>
               <div class="decalage">
@@ -1733,7 +1728,7 @@ tr {line-height: 25px;}
               <div class="decalage">
                 <p>Mais ce n'est pas fini il vous faut encore affecter vos markers à votre campagne. Cela se passe sur la page d'acceuil de votre campagne:</p>
                 <p><img class="img-fluid" src="https://imgur.com/cE5OAga.png" data-href="https://imgur.com/cE5OAga.png"></p>
-                <p>Lancez votre campagne et vérifiez que les nouveaux markers apparaissent bien. Lancez ensuite la commande <code>!cof-options</code> pour cocher "Markers Personnalises". Enfin comme dernier contrôle allez dans la console des API, faîtes "restart API sandbox" et vérifiez que le message "Markers personnalisés activés" est bien présent. Si ce n'est pas le cas vous avez probablement oublié des markers "obligatoires" et le script n'a pas pu activer les markers cof pour cette raison. La liste des markers manquants devrait apparaître dans la console.</p>
+                <p>Lancez votre campagne et vérifiez que les nouveaux markers apparaissent bien. Lancez ensuite la commande <code>!cof2-options</code> pour cocher "Markers Personnalises". Enfin comme dernier contrôle allez dans la console des API, faîtes "restart API sandbox" et vérifiez que le message "Markers personnalisés activés" est bien présent. Si ce n'est pas le cas vous avez probablement oublié des markers "obligatoires" et le script n'a pas pu activer les markers cof pour cette raison. La liste des markers manquants devrait apparaître dans la console.</p>
               </div>
               <h2 class="text-primary" id="Console">8. Console API</h2>
               <h3 class="text-info" id="Generalites_Console">8.1 Généralités sur la Console </h3>
