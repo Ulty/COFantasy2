@@ -1,4 +1,4 @@
-//Dernière modification : mar. 15 déc. 2026,  03:56
+//Dernière modification : jeu. 17 déc. 2026,  09:11
 const COF2_BETA = true;
 let COF2_loaded = false;
 
@@ -5608,8 +5608,10 @@ var COFantasy2 = COFantasy2 || function() {
             if (options.contact) {
               if (predicateAsBool(attaquant, 'agripper') || options.peutAgripper)
                 options.agripper = true;
-              if (predicateAsBool(attaquant, 'devorer'))
-                options.devorer = true;
+              else if (predicateAsBool(attaquant, 'saisieDeCalmar') && valCarac(target, 'FOR') < valCarac(attaquant, 'FOR')) {
+                target.saisiParCalmar = true;
+              }
+              if (predicateAsBool(attaquant, 'devorer')) options.devorer = true;
             }
           }
           // Cas des armes à poudre
@@ -5674,7 +5676,7 @@ var COFantasy2 = COFantasy2 || function() {
           else if (attSkill < 0) bonusTexte += attSkill;
           if (attBonus > 0) bonusTexte += "+" + attBonus;
           else if (attBonus < 0) bonusTexte += attBonus;
-          if (ficheAttributeAsBool(attaquant, 'jets_caches', false)) {
+          if (ficheAttributeAsBool(attaquant, 'togm', '')) {
             attRollValue = attackRoll;
             sendChat('COF', "/w GM Jet caché d'attaque : " + buildinline(rollAttack) + bonusTexte);
           } else {
@@ -7723,7 +7725,7 @@ var COFantasy2 = COFantasy2 || function() {
         }
         if (options.agripper) {
           if (attributeAsBool(target, 'armureDEau')) {
-            target.messages.push("L'armure d'eau empêche " + nomPerso(target) + " d'être aggripé");
+            target.messages.push("L'armure d'eau empêche " + nomPerso(target) + " d'être aggripé" + eForFemale(target));
           } else {
             let opt = {
               saveActifParTour: {
@@ -7738,6 +7740,21 @@ var COFantasy2 = COFantasy2 || function() {
             }
             activerEffetNom(attaquant, target, 'estAgrippePar', attaquant.token.id, pageId, evt, opt);
             target.messages.push(nomPerso(attaquant) + " agrippe " + nomPerso(target));
+          }
+        } else if (target.saisiParCalmar) {
+          if (attributeAsBool(target, 'armureDEau')) {
+            target.messages.push("L'armure d'eau empêche " + nomPerso(attaquant) + " de saisir " + nomPerso(target) + " entre ses tentatcules");
+          } else {
+            let opt = {
+              saveActifParTour: {
+                carac: 'FOR',
+                typeAction: 'A',
+                seuil: 10 + valCarac(attaquant, 'FOR'),
+              },
+            };
+            let attr = activerEffetNom(attaquant, target, 'estSaisiParCalmar', attaquant.token.id, pageId, evt, opt);
+            if (attr) addEffetTemporaireLie(attaquant, attr, evt); //Pour le supprimer si le calmar meurt
+            target.messages.push(nomPerso(attaquant) + " saisit " + nomPerso(target) + " entre ses tentacules");
           }
         }
         if (options.devorer) {
@@ -8278,7 +8295,7 @@ var COFantasy2 = COFantasy2 || function() {
               }
             }
             target.dmgMessage = "<b>DM :</b> ";
-            if (ficheAttributeAsBool(attaquant, 'jets_caches', false)) {
+            if (ficheAttributeAsBool(attaquant, 'togm', '')) {
               target.dmgMessage += dmg;
               sendChat('COF', "/w GM Jet caché de dommages : " + dmgDisplay);
             } else {
@@ -10650,25 +10667,22 @@ var COFantasy2 = COFantasy2 || function() {
   // copy: créée une copie du l'attribut si déjà présent, ne modifie pas.
   // renvoie l'attribut créé ou mis à jour
   //evt est optionnel
-  function setTokenAttr(personnage, attribute, value, evt, options = {}) {
-    let charId = personnage.charId;
-    let token = personnage.token;
+  function setTokenAttr(perso, attribute, value, evt, options = {}) {
+    let charId = perso.charId;
     let maxval = '';
     if (options.maxVal !== undefined) maxval = options.maxVal;
     if (options.msg !== undefined) {
-      expliquerPerso(personnage, options.msg, options);
+      expliquerPerso(perso, options.msg, options);
     }
-    let fullAttribute = fullAttributeName(personnage, attribute, options);
+    let fullAttribute = fullAttributeName(perso, attribute, options);
     if (!fullAttribute) {
       let args = {
-        personnage,
+        perso,
         attribute,
         value,
         options
       };
-      let name = 'inconnu';
-      if (token) name = token.get('name');
-      error("Création d'un attribut undefined pour " + name, args);
+      error("Création d'un attribut undefined pour " + nomPerso(perso), args);
       return;
     }
     let attr = [];
@@ -12620,6 +12634,20 @@ var COFantasy2 = COFantasy2 || function() {
   //  - SELONRANG(x1, x2, x3, x4, x5)
   const predicatsParCapacite = {
     //Voies de peuple /////////////////////////////////////////////////
+    //Voie de l'âme forgée
+    'metallique': {
+      nonVivant: true,
+      vieArtificielle: true,
+      DMLetauxMainsNues: true,
+      visionDansLeNoir: 10,
+      bonus_RD: 'feu:5, froid:5, drain:5',
+      immuniteSaignement: true,
+      buffsSurFiche: [{
+        nom: 'Métallique',
+        attrib: 'def',
+        value: '1',
+      }],
+    },
     //Voie du demi-orc
     'impressionant': {
       bonusTestPeuple_intimidation: true,
@@ -14891,12 +14919,13 @@ var COFantasy2 = COFantasy2 || function() {
     'putrefaction': {
       putrefaction: true,
     },
-    'saisie': {
-      //TODO, mais ça recouvre plusieurs capacités différentes:
-      //      Calmar, comme agripper, mais seulement si la FOR est > à la cible, et action A pour se libérer
-      //      Chtonien, il suffit de réussir l'attaque, action M pour se libérer et DMs automatiques sinon.
-      //      Doppleganger: donne dé bonus pour bloquer, attaquer en bloquant, possibilité de se faire passer pour la cible
-      //      -> on va avoir un comportement par créature
+    //Pour la saisie, ça recouvre des capacités trop différentes, on en fait une par race
+    'saisie calmar': {
+      saisieDeCalmar: true,
+    },
+    'saisie chtonien': {
+      // activer dès que l'attaque réussit, action M 10+FOR pour se libérer (comme agripper), immobilisé, DM att. auto
+      saisieDeChtonien: true,
     },
     'sans esprit': {
       sansEsprit: true,
@@ -15239,6 +15268,24 @@ var COFantasy2 = COFantasy2 || function() {
     if (!preds || preds.capaciteAmbigue) {
       if (options.pnj) {
         preds = predicatsParCapacite[capacite + ' PNJ'] || preds;
+        if (!preds) {
+          //On essaie de voir si c'est une capacité spécifique par race
+          let peuple = ficheAttribute(perso, 'peuple', '');
+          if (peuple) {
+            peuple = removeAccents(peuple).toLowerCase().trim();
+            preds = predicatsParCapacite[capacite + ' ' + peuple];
+          }
+          if (!preds) {
+          let character = getObj('character', perso.charId);
+          if (character) {
+            let name = character.get('name');
+            if (name) {
+              name = removeAccents(name).toLowerCase().trim().split(' ')[0].trim();
+              preds = predicatsParCapacite[capacite + ' ' + name];
+            }
+          }
+          }
+        }
       } else {
         let nomVoie = ficheAttribute(perso, 'voie' + numVoie + 'nom', '');
         preds = predicatsParCapacite[capacite + ' ' + removeAccents(nomVoie).toLowerCase().trim()] || preds;
@@ -16610,7 +16657,7 @@ var COFantasy2 = COFantasy2 || function() {
         act += ' --typeAction ' + options.typeAction;
       else {
         let r = 'attaqueMultiple' + attackStats.label;
-        act += ' --limiteParTour ' + am + ' ' + r;
+        act += ' --limiteParTour ' + am + ' ' + r + ' --limiteCachee';
         let restants = attributeAsInt(attaquant, 'limiteParTour_' + r, am);
         if (restants == 0) {
           options.actionImpossible = true;
@@ -20055,7 +20102,8 @@ var COFantasy2 = COFantasy2 || function() {
     if (!res && !strict) {
       switch (etat) {
         case 'immobilise':
-          return attributeAsBool(perso, 'prisonVegetale') || attributeAsBool(perso, 'estAgrippeParValeur');
+          return attributeAsBool(perso, 'prisonVegetale') || attributeAsBool(perso, 'estAgrippeParValeur') ||
+            attributeAsBool(perso, 'estSaisiParCalmar');
         case 'paralyse':
           return attributeAsBool(perso, 'paralyseGoule') || attributeAsBool(perso, 'poisonParalysant');
         case 'chef':
@@ -20350,10 +20398,8 @@ var COFantasy2 = COFantasy2 || function() {
                 if (attrEffet === undefined) return;
                 let nomAttrEffet = attrEffet.get('name');
                 let charId = attrEffet.get('characterid');
-                if (estEffetTemp(nomAttrEffet)) {
+                if (estEffet(nomAttrEffet)) {
                   finDEffetAttr(attrEffet, effetOfAttribute(attrEffet), nomAttrEffet, charId, evt);
-                } else if (estEffetCombat(nomAttrEffet)) {
-                  finDEffetAttr(attrEffet, effetCombatOfAttribute(attrEffet), nomAttrEffet, charId, evt);
                 }
               });
               deleteAttribute(etlAttr, evt);
@@ -22875,7 +22921,7 @@ var COFantasy2 = COFantasy2 || function() {
       visible: true,
     },
     estAgrippePar: {
-      //contrôle aussi un attribut aggripe chez celui qui agrippe
+      //contrôle aussi un attribut agrippe chez celui qui agrippe
       //La valeur de l'attribut est l'id du token qui agrippe
       //Pas d'activation, le message est affiché dans debutFun
       actif: "est agrippé",
@@ -22887,6 +22933,19 @@ var COFantasy2 = COFantasy2 || function() {
       entrave: true,
       debutFun: debutAgrippe,
       finFun: finAgrippe,
+    },
+    estSaisiParCalmar: {
+      //La valeur de l'attribut est l'id du token qui saisit
+      //activation: "est saisi entre les tentacules du calmar",
+      //activationF: "est saisie entre les tentacules du calmar",
+      actif: "est saisi entre les tentacules du calmar",
+      actifF: "est saisie entre les tentacules du calmar",
+      fin: "est libéré",
+      finF: "est libérée",
+      msgSave: "se libérer",
+      visible: true,
+      entrave: true,
+      lock: true,
     },
     dmgArme: { //Ajoute 1d4e DM à l'arme en main. Si valeur est présent, peut contenir les champs dmg et type pour spécifier d'autres valeurs de DM, ainsi que le type des DM.
       activation: "enduit son arme d'une huile magique",
@@ -23720,12 +23779,7 @@ var COFantasy2 = COFantasy2 || function() {
   function addEffetTemporaireLie(perso, attr, evt) {
     let etlAttr = tokenAttribute(perso, 'effetsTemporairesLies');
     if (etlAttr.length === 0) {
-      etlAttr = createObj('attribute', {
-        characterid: perso.charId,
-        name: 'effetsTemporairesLies',
-        current: attr.id,
-      });
-      addCreatedAttributeToEvt(etlAttr, evt);
+      setTokenAttr(perso, 'effetsTemporairesLies', attr.id, evt);
       return;
     }
     etlAttr = etlAttr[0];
@@ -23753,6 +23807,7 @@ var COFantasy2 = COFantasy2 || function() {
   // - fin : message à afficher à la fin de l'effet
   // - rangInit: à utiliser à la place de l'initiative courante
   // - dureeEnMinutes: pour les effets sans unité de durée connue
+  //retourne l'attribut d'effet lié
   function setEffet(target, effet, mEffet, valeur, pageId, evt, ef = {}, options = {}) {
     if (!ef.insensibleTeste && estInsensibleAEffet(target, effet, mEffet, options)) return;
     if (ef.actif !== undefined) {
@@ -23867,6 +23922,7 @@ var COFantasy2 = COFantasy2 || function() {
       if (ef.typeDmg && !sapt.type) sapt.type = ef.typeDmg;
       setTokenAttr(target, effet + 'SaveActifParTour', predicateToRaw(sapt), evt);
     }
+    return attrEffet;
   }
 
   function immuniseAsphyxie(target, expliquer) {
@@ -24051,11 +24107,11 @@ var COFantasy2 = COFantasy2 || function() {
       pasDeMessageDActivation: lanceur && options.message && lanceur.token.id == perso.token.id,
       rangInit: options.rangInit,
     };
-    setEffet(perso, effet, mEffet, valeur, pageId, evt, ef, options);
+    return setEffet(perso, effet, mEffet, valeur, pageId, evt, ef, options);
   }
 
   function activerEffetNom(lanceur, perso, effet, duree, pageId, evt, options = {}) {
-    activerEffet(lanceur, perso, effet, messageOfEffet(effet), duree, pageId, evt, options);
+    return activerEffet(lanceur, perso, effet, messageOfEffet(effet), duree, pageId, evt, options);
   }
 
   function activeOuValeur(cmd, options) {
@@ -31173,7 +31229,7 @@ var COFantasy2 = COFantasy2 || function() {
     };
     if (predicateAsBool(perso, 'deEvolutifMainsNues')) weaponStats.attDice = deEvolutif(perso);
     let de = predicateAsBool(perso, 'deDMMainsNues', 3);
-    if (de) weaponStats.options = '--choc'; //On enlève le --tempDmg
+    if (de || predicateAsBool(perso, 'DMLetauxMainsNues')) weaponStats.options = '--choc'; //On enlève le --tempDmg
     if (de > weaponStats.attDice) {
       if (de == 14) {
         weaponStats.attNbDices = 2;
@@ -35880,6 +35936,9 @@ var COFantasy2 = COFantasy2 || function() {
         setAttr(pref + '_arme-atkdiv', v);
         break;
       case 'armedmcar':
+        if (v === 0 || v === '0') break;
+        log("_" + nom + " dm car non traités : " + v);
+        break;
       default:
         log("_" + nom + " pas reconnu (valeur " + v + ")");
         log(m);
@@ -35983,9 +36042,9 @@ var COFantasy2 = COFantasy2 || function() {
           case 'sansEsprit':
           case 'capa_race':
           case 'message_version':
-          case '_jets_caches':
+          case 'jets_caches':
           case 'armeEnMain':
-          case '_defbouclier':
+          case 'defbouclier':
             //on efface juste
             break;
           case 'niveau':
@@ -36147,6 +36206,7 @@ var COFantasy2 = COFantasy2 || function() {
               }
               break;
             }
+            if (nom.startsWith('repeating_jetcapas_')) break;
             attributsIgnores += '_' + nom + ' : ' + v;
             let max = attr.get('max');
             if (max) attributsIgnores += ' , ' + max;
